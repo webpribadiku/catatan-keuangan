@@ -182,6 +182,9 @@ label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin
 /* sheet */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:60}
 .ov.show{display:flex}
+.ov{overscroll-behavior:contain}
+.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.kunci{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .sheet{background:var(--card);border-radius:26px 26px 0 0;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:10px 20px calc(22px + env(safe-area-inset-bottom));animation:up .22s ease-out}
 .sheet .grab{width:36px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 12px}
 .sheet h2{margin:0 0 4px;font-size:18px}
@@ -789,8 +792,15 @@ function formTrx(id, jenisAwal, kunci) {
 }
 
 /* ================= SHEET & HAPUS ================= */
-function sheet(h) { document.getElementById('sheet').innerHTML = '<div class="grab"></div>' + h; document.getElementById('ov').classList.add('show'); }
-function closeSheet() { document.getElementById('ov').classList.remove('show'); }
+let KUNCI_Y = 0;
+function kunciLayar(on) {
+  const b = document.body;
+  if (on && !b.classList.contains('kunci')) { KUNCI_Y = window.scrollY; b.style.top = -KUNCI_Y + 'px'; b.classList.add('kunci'); }
+  else if (!on && b.classList.contains('kunci')) { b.classList.remove('kunci'); b.style.top = ''; window.scrollTo(0, KUNCI_Y); }
+}
+function sheet(h) { document.getElementById('sheet').innerHTML = '<div class="grab"></div>' + h; document.getElementById('ov').classList.add('show'); kunciLayar(true); }
+function closeSheet() { document.getElementById('ov').classList.remove('show'); kunciLayar(false); }
+document.getElementById('ov').addEventListener('touchmove', e => { if (!e.target.closest('#sheet')) e.preventDefault(); }, { passive: false });
 document.getElementById('ov').onclick = e => { if (e.target.id === 'ov') closeSheet(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 const val = id => document.getElementById(id).value.trim();
