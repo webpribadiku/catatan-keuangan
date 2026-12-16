@@ -92,6 +92,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tile.icn .ic{width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center}
 .tile.icn .ic svg.i{width:17px;height:17px}
 .tile.icn b{margin-top:auto;padding-top:10px}
+.harian{display:flex;gap:12px;align-items:center;background:rgba(255,75,75,.12);border:1px solid rgba(255,75,75,.35);color:var(--ink);border-radius:18px;padding:12px 14px;margin-top:10px;width:100%;text-align:left;font:inherit}
+.harian .ic{width:38px;height:38px;flex:none;border-radius:12px;background:#FF4B4B;color:#fff;display:grid;place-items:center;font-size:18px}
+.harian b{display:block;font-size:14px}.harian span{font-size:12.5px;color:var(--muted)}
+.peringatan{text-align:center;padding:6px 0 0}.peringatan .big{font-size:44px;line-height:1}.peringatan h2{margin:10px 0 6px}
 .promo{position:relative;overflow:hidden;background:var(--card);border-radius:20px;padding:16px;margin-top:10px;box-shadow:var(--shadow);min-height:118px}
 .promo>div{position:relative;z-index:1;max-width:62%}
 .promo b{font-size:15px}
@@ -345,6 +349,17 @@ async function act(action, p, pesan) {
   catch (e) { toast('❌ ' + (e.message || e)); return false; }
 }
 
+/* ================= BATAS HARIAN ================= */
+const BATAS_HARIAN = 50000;
+const keluarTgl = ymd => S.transaksi.filter(t => t.Jenis === 'Pengeluaran' && t.Tanggal === ymd).reduce((a, t) => a + Number(t.Nominal || 0), 0);
+function cekHarian(ymd) {
+  const tot = keluarTgl(ymd); if (tot <= BATAS_HARIAN) return;
+  const kapan = ymd === S.hariIni ? 'hari ini' : 'tanggal ' + tgl(ymd);
+  sheet('<div class="peringatan"><div class="big">🚨</div><h2>Pengeluaran ' + kapan + ' lewat batas</h2>' +
+    '<p class="mut">Total pengeluaran ' + kapan + ' <b style="color:var(--ink)">' + rp(tot) + '</b>, sudah melewati batas harian ' + rp(BATAS_HARIAN) + ' (lebih ' + rp(tot - BATAS_HARIAN) + ').</p></div>' +
+    '<div class="act"><button class="btn pri" onclick="closeSheet()">Oke, mengerti</button></div>');
+}
+
 /* ================= UTIL ================= */
 const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -465,6 +480,7 @@ function pBeranda() {
     '<div class="amt"><div class="big">' + (HIDE ? 'Rp••••••' : (saldo < 0 ? '-' : '') + 'Rp' + fmt(saldo)) + '</div>' +
     (pct !== null && isFinite(pct) && !HIDE ? '<div class="chg"><span class="chip">' + (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%</span><br>vs bulan lalu</div>' : '') + '</div>' +
     '<div class="mini"><span>Saldo saat ini</span><span class="dots2"><i style="background:#FF4B4B"></i><i style="background:#FFC23D"></i></span></div></div>' +
+    (keluarTgl(h) > BATAS_HARIAN ? '<button class="harian" onclick="ui.q=\'\';go(\'riwayat\')"><span class="ic">🚨</span><div><b>Pengeluaran hari ini ' + tutup(rp(keluarTgl(h))) + '</b><span>Sudah lewat batas harian ' + rp(BATAS_HARIAN) + '</span></div></button>' : '') +
     '<div class="tiles">' +
     '<button class="tile" onclick="ui.anTab=\'keluar\';ui.anPer=\'bulan\';ui.anBulan=\'\';go(\'analitik\')"><b>Pengeluaran</b><span class="s">Bulan ' + bl + '</span><span class="v">' + tutup(rp(keluar)) + '</span><div class="pills">' + pills + '</div></button>' +
     '<button class="tile" onclick="ui.anTab=\'masuk\';ui.anPer=\'bulan\';ui.anBulan=\'\';go(\'analitik\')"><b>Pemasukan</b><span class="s">Bulan ' + bl + '</span><span class="v inc">' + tutup(rp(masuk)) + '</span><div class="circ">' + circ + '</div></button></div>' +
@@ -784,7 +800,7 @@ function formTrx(id, jenisAwal, kunci) {
       const p = Object.assign({}, t || {}, { Jenis: st.jenis, Nominal: parseNum(n.value), Tanggal: val('fTgl'), Kategori: st.kat, Metode: st.jenis === 'Pengeluaran' ? st.met : '', Sumber: st.jenis === 'Pemasukan' ? (st.sum || 'Lainnya') : '', Keterangan: val('fKet') });
       if (!p.Nominal) return toast('Isi nominalnya dulu');
       const btn = document.getElementById('fSave'); btn.disabled = true; btn.textContent = 'Menyimpan…';
-      if (await act('saveTransaksi', p, t ? 'Transaksi diperbarui' : 'Transaksi tersimpan')) closeSheet(); else { btn.disabled = false; btn.textContent = 'Simpan'; }
+      if (await act('saveTransaksi', p, t ? 'Transaksi diperbarui' : 'Transaksi tersimpan')) { closeSheet(); if (p.Jenis === 'Pengeluaran') cekHarian(p.Tanggal); } else { btn.disabled = false; btn.textContent = 'Simpan'; }
     };
   };
   document.getElementById('sheet').innerHTML = '';
