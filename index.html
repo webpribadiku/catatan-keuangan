@@ -2,7 +2,7 @@
 <html lang="id" data-theme="gelap">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Catatan Keuangan</title>
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -31,7 +31,8 @@ html[data-theme="terang"]{
   --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05); --navbg:rgba(255,255,255,.94);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
+html{background:var(--bg);touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{touch-action:pan-x pan-y}
 body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -839,6 +840,13 @@ setInterval(segarkan, 15000);
 if (!KEY) mintaKunci(false);
 else call('getAll').then(d => { S = d; render(); }).catch(e => { if (!/Kunci/.test(e.message)) $p('<div class="card empty" style="margin-top:30vh">❌ Gagal memuat data: ' + esc(e.message || e) + '<br><br><button class="btn" onclick="loadScr();location.reload()">Coba lagi</button></div>'); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+</script>
+<script>
+/* kunci zoom: cegah cubit & ketuk-dua-kali untuk memperbesar */
+['gesturestart','gesturechange','gestureend'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
 </script>
 </body>
 </html>
