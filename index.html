@@ -418,9 +418,10 @@ const hdrBack = (judul, kanan) => '<div class="hdr center"><button class="ib l" 
 const NAV = { beranda: ['wallet', 'Beranda'], analitik: ['chart', 'Analitik'], riwayat: ['list', 'Riwayat'], lainnya: ['grid', 'Lainnya'] };
 let ANIM = 'naik';
 const URUT = ['beranda', 'analitik', 'riwayat', 'lainnya'];
-function go(p, back) {
+function go(p, back, dariRiwayat) {
   const a = URUT.indexOf(PAGE), b = URUT.indexOf(p);
   ANIM = p === PAGE ? 'naik' : (a > -1 && b > -1) ? (b > a ? 'kanan' : 'kiri') : (b === -1 ? 'kanan' : 'kiri');
+  if (!dariRiwayat) catatLangkah(p);
   PAGE = p; if (back) ui.back = back; render(); window.scrollTo(0, 0);
 }
 function animasi(k) {
@@ -800,7 +801,7 @@ function formTrx(id, jenisAwal, kunci) {
       const p = Object.assign({}, t || {}, { Jenis: st.jenis, Nominal: parseNum(n.value), Tanggal: val('fTgl'), Kategori: st.kat, Metode: st.jenis === 'Pengeluaran' ? st.met : '', Sumber: st.jenis === 'Pemasukan' ? (st.sum || 'Lainnya') : '', Keterangan: val('fKet') });
       if (!p.Nominal) return toast('Isi nominalnya dulu');
       const btn = document.getElementById('fSave'); btn.disabled = true; btn.textContent = 'Menyimpan…';
-      if (await act('saveTransaksi', p, t ? 'Transaksi diperbarui' : 'Transaksi tersimpan')) { closeSheet(); if (p.Jenis === 'Pengeluaran') cekHarian(p.Tanggal); } else { btn.disabled = false; btn.textContent = 'Simpan'; }
+      if (await act('saveTransaksi', p, t ? 'Transaksi diperbarui' : 'Transaksi tersimpan')) { closeSheet(); if (p.Jenis === 'Pengeluaran') setelahRiwayat(() => cekHarian(p.Tanggal)); } else { btn.disabled = false; btn.textContent = 'Simpan'; }
     };
   };
   document.getElementById('sheet').innerHTML = '';
@@ -814,8 +815,15 @@ function kunciLayar(on) {
   if (on && !b.classList.contains('kunci')) { KUNCI_Y = window.scrollY; b.style.top = -KUNCI_Y + 'px'; b.classList.add('kunci'); }
   else if (!on && b.classList.contains('kunci')) { b.classList.remove('kunci'); b.style.top = ''; window.scrollTo(0, KUNCI_Y); }
 }
-function sheet(h) { document.getElementById('sheet').innerHTML = '<div class="grab"></div>' + h; document.getElementById('ov').classList.add('show'); kunciLayar(true); }
-function closeSheet() { document.getElementById('ov').classList.remove('show'); kunciLayar(false); }
+function sheet(h) {
+  document.getElementById('sheet').innerHTML = '<div class="grab"></div>' + h; document.getElementById('ov').classList.add('show'); kunciLayar(true);
+  const st = history.state || {}; if (!st.sheet) { try { history.pushState({ hal: PAGE, d: (st.d || 0), sheet: 1 }, ''); } catch (e) { } }
+}
+function closeSheet(dariRiwayat) {
+  const ov = document.getElementById('ov'), buka = ov.classList.contains('show');
+  ov.classList.remove('show'); kunciLayar(false);
+  if (buka && !dariRiwayat && history.state && history.state.sheet) { ABAIKAN++; history.back(); }
+}
 document.getElementById('ov').addEventListener('touchmove', e => { if (!e.target.closest('#sheet')) e.preventDefault(); }, { passive: false });
 document.getElementById('ov').onclick = e => { if (e.target.id === 'ov') closeSheet(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
@@ -845,19 +853,39 @@ async function segarkan() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') segarkan(); });
 
-/* ================= TOMBOL KEMBALI ================= */
-let PENJAGA = false, SIAP_KELUAR = 0;
-function pasangPenjaga() { if (PENJAGA) return; try { history.pushState({ penjaga: 1 }, ''); PENJAGA = true; } catch (e) { } }
+/* ================= TOMBOL KEMBALI =================
+   Setiap langkah (pindah menu, buka form) dicatat ke riwayat browser saat jari menyentuh layar,
+   supaya tombol kembali HP mundur selangkah demi selangkah sampai Beranda, lalu
+   di Beranda perlu ditekan 2x untuk keluar. */
+const SUBHAL = ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan'];
+let ABAIKAN = 0, SETELAH = null;
+function setelahRiwayat(f) { if (ABAIKAN) SETELAH = f; else f(); }
+function catatLangkah(p) {
+  const st = history.state || {}, d = st.d || 0;
+  if (st.sheet) return;
+  try {
+    if (p === 'beranda') { if (d > 0) { ABAIKAN++; history.go(-d); } return; }
+    const mau = SUBHAL.includes(p) ? (SUBHAL.includes(st.hal) ? d : d + 1) : 1;
+    const isi = { hal: p, d: mau };
+    if (mau === d) history.replaceState(isi, '');
+    else if (mau === d + 1) history.pushState(isi, '');
+    else { ABAIKAN++; SETELAH = () => history.replaceState(isi, ''); history.go(mau - d); }
+  } catch (e) { }
+}
+function pasangPenjaga() {
+  const st = history.state || {};
+  if (!st.d && !st.jaga && !st.sheet) { try { history.pushState({ hal: 'beranda', d: 0, jaga: 1 }, ''); } catch (e) { } }
+}
+try { history.replaceState({ hal: 'beranda', d: 0 }, ''); } catch (e) { }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, pasangPenjaga, { capture: true, passive: true }));
-window.addEventListener('popstate', () => {
-  PENJAGA = false;
-  if (document.getElementById('ov').classList.contains('show')) { closeSheet(); pasangPenjaga(); return; }
-  if (S && PAGE !== 'beranda') {
-    const sub = ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan'];
-    go(sub.includes(PAGE) ? (ui.back || 'lainnya') : 'beranda'); pasangPenjaga(); return;
-  }
-  if (Date.now() - SIAP_KELUAR < 2000) { history.back(); return; }
-  SIAP_KELUAR = Date.now(); toast('Tekan sekali lagi untuk keluar'); pasangPenjaga();
+window.addEventListener('popstate', e => {
+  if (ABAIKAN) { ABAIKAN--; if (!ABAIKAN && SETELAH) { const f = SETELAH; SETELAH = null; f(); } return; }
+  const st = e.state || {};
+  if (document.getElementById('ov').classList.contains('show')) { closeSheet(true); if (st.hal === PAGE || !S) return; }
+  if (!S) return;
+  const hal = st.hal || 'beranda';
+  if (hal !== PAGE) { go(hal, null, true); return; }
+  if (PAGE === 'beranda' && !st.jaga && !st.d) toast('Tekan sekali lagi untuk keluar');
 });
 
 /* ================= START ================= */
