@@ -313,7 +313,7 @@ function spin(naik, teks) {
 const loadScr = () => $p('<div class="loadscr"><div class="ring besar"></div><span>Memuat data…</span></div>');
 function call(action, p, diam) {
   const ld = document.getElementById('load'); if (!diam) ld.style.width = '70%';
-  const adaLayar = !!S; if (adaLayar) spin(true, diam ? '' : (action === 'getAll' ? 'Memuat data…' : 'Menyimpan…'));
+  const adaLayar = !!S && !diam; if (adaLayar) spin(true, action === 'getAll' ? 'Memuat data…' : 'Menyimpan…');
   const done = () => { if (adaLayar) spin(false); if (diam) return; ld.style.width = '100%'; setTimeout(() => ld.style.width = '0', 300); };
   return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: KEY, action: action, p: p || {} }) })
     .then(r => r.json())
