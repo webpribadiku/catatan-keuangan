@@ -217,13 +217,21 @@ label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin
 .kv:last-child{border-bottom:0}
 .tgl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 a{color:var(--c3)}
+.spin{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-80px);z-index:95;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 14px 7px 8px;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--ink);transition:transform .25s ease;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none}
+.spin.show{transform:translate(-50%,0)}
+.spin.min{padding:7px}.spin.min span{display:none}
+.ring{width:20px;height:20px;border-radius:50%;flex-shrink:0;background:conic-gradient(#6A2CFF 0 18%,transparent 18% 24%,#FF4B4B 24% 42%,transparent 42% 48%,#2F8FFF 48% 58%,transparent 58% 64%,#FFC23D 64% 84%,transparent 84% 90%,#17A34A 90% 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));animation:putar .9s linear infinite}
+.ring.besar{width:72px;height:72px;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px));mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px));animation-duration:1.1s}
+.loadscr{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:var(--muted);font-size:13.5px}
+@keyframes putar{to{transform:rotate(360deg)}}
 .menu .mi:nth-child(1) .av{background:var(--c1)}.menu .mi:nth-child(2) .av{background:var(--c5)}.menu .mi:nth-child(3) .av{background:var(--c3)}.menu .mi:nth-child(4) .av{background:var(--c4);color:#111}.menu .mi:nth-child(5) .av{background:var(--c2)}
 </style>
 </head>
 <body>
 <div class="load" id="load"></div>
-<div class="app" id="page"><div class="empty" style="padding-top:40vh">Memuat data…</div></div>
-<nav class="nav" id="nav">
+<div class="app" id="page"><div class="loadscr"><div class="ring besar"></div><span>Memuat data…</span></div></div>
+<div class="spin" id="spin"><div class="ring"></div><span id="spinTxt">Memuat data…</span></div>
+<nav class="nav" id="nav" style="display:none">
   <button data-p="beranda"></button>
   <button data-p="analitik"></button>
   <button class="fab" title="Catat transaksi" onclick="formTrx()"></button>
@@ -285,9 +293,18 @@ try { HIDE = localStorage.getItem('hideSaldo') === '1'; } catch (e) { }
 
 const API = 'https://script.google.com/macros/s/AKfycbzw_ExmZ7a9_AdL3kMU1GOfyix_0p2_S4f_zdIFbQeSxrj5RpbvN4Kkv2MPASwdm_c7/exec';
 let KEY = ''; try { KEY = localStorage.getItem('kunciKeuangan') || ''; } catch (e) { }
+let JALAN = 0, SPIN_T = null;
+function spin(naik, teks) {
+  const el = document.getElementById('spin'); if (!el) return;
+  JALAN = Math.max(0, JALAN + (naik ? 1 : -1));
+  if (naik) { document.getElementById('spinTxt').textContent = teks; el.classList.toggle('min', !teks); clearTimeout(SPIN_T); SPIN_T = setTimeout(() => { if (JALAN > 0) el.classList.add('show'); }, 250); }
+  else if (!JALAN) { clearTimeout(SPIN_T); el.classList.remove('show'); }
+}
+const loadScr = () => $p('<div class="loadscr"><div class="ring besar"></div><span>Memuat data…</span></div>');
 function call(action, p, diam) {
   const ld = document.getElementById('load'); if (!diam) ld.style.width = '70%';
-  const done = () => { if (diam) return; ld.style.width = '100%'; setTimeout(() => ld.style.width = '0', 300); };
+  const adaLayar = !!S; if (adaLayar) spin(true, diam ? '' : (action === 'getAll' ? 'Memuat data…' : 'Menyimpan…'));
+  const done = () => { if (adaLayar) spin(false); if (diam) return; ld.style.width = '100%'; setTimeout(() => ld.style.width = '0', 300); };
   return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: KEY, action: action, p: p || {} }) })
     .then(r => r.json())
     .then(j => { done(); if (!j.ok) { if (/Kunci akses salah/.test(j.error)) mintaKunci(true); throw new Error(j.error); } return j.data; })
@@ -303,9 +320,9 @@ function mintaKunci(salah) {
     '<button class="btn pri full" style="margin-top:14px" id="kBtn">Buka</button><div class="mut" style="margin-top:10px">Kunci hanya disimpan di perangkat ini, jadi cukup dimasukkan sekali.</div></div></div>');
   const masuk = async () => {
     const v = document.getElementById('kIn').value.trim(); if (!v) return;
-    KEY = v;
+    KEY = v; loadScr();
     try { const d = await call('getAll'); try { localStorage.setItem('kunciKeuangan', v); } catch (e) { } S = d; document.getElementById('nav').style.display = ''; render(); }
-    catch (e) { if (!/Kunci/.test(e.message)) toast('❌ ' + e.message); }
+    catch (e) { if (!/Kunci/.test(e.message)) { toast('❌ ' + e.message); mintaKunci(false); } }
   };
   document.getElementById('kBtn').onclick = masuk;
   document.getElementById('kIn').onkeydown = e => { if (e.key === 'Enter') masuk(); };
@@ -381,7 +398,7 @@ function render() {
     const aktif = b.dataset.p === PAGE || (b.dataset.p === 'lainnya' && ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan'].includes(PAGE));
     b.classList.toggle('on', aktif); b.onclick = () => go(b.dataset.p);
   });
-  document.querySelector('#nav .fab').innerHTML = ic('plus');
+  document.querySelector('#nav .fab').innerHTML = ic('plus'); document.getElementById('nav').style.display = '';
   ({ beranda: pBeranda, analitik: pAnalitik, riwayat: pRiwayat, lainnya: pLainnya, kategori: pKategori, anggaran: pAnggaran, tabungan: pTabungan, laporan: pLaporan, pengaturan: pPengaturan })[PAGE]();
 }
 const $p = h => document.getElementById('page').innerHTML = h;
@@ -777,11 +794,26 @@ async function segarkan() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') segarkan(); });
 
+/* ================= TOMBOL KEMBALI ================= */
+let PENJAGA = false, SIAP_KELUAR = 0;
+function pasangPenjaga() { if (PENJAGA) return; try { history.pushState({ penjaga: 1 }, ''); PENJAGA = true; } catch (e) { } }
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, pasangPenjaga, { capture: true, passive: true }));
+window.addEventListener('popstate', () => {
+  PENJAGA = false;
+  if (document.getElementById('ov').classList.contains('show')) { closeSheet(); pasangPenjaga(); return; }
+  if (S && PAGE !== 'beranda') {
+    const sub = ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan'];
+    go(sub.includes(PAGE) ? (ui.back || 'lainnya') : 'beranda'); pasangPenjaga(); return;
+  }
+  if (Date.now() - SIAP_KELUAR < 2000) { history.back(); return; }
+  SIAP_KELUAR = Date.now(); toast('Tekan sekali lagi untuk keluar'); pasangPenjaga();
+});
+
 /* ================= START ================= */
 window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => Object.values(CH).forEach(c => c.resize()), 200); });
 setInterval(segarkan, 15000);
 if (!KEY) mintaKunci(false);
-else call('getAll').then(d => { S = d; render(); }).catch(e => { if (!/Kunci/.test(e.message)) $p('<div class="card empty" style="margin-top:30vh">❌ Gagal memuat data: ' + esc(e.message || e) + '<br><br><button class="btn" onclick="location.reload()">Coba lagi</button></div>'); });
+else call('getAll').then(d => { S = d; render(); }).catch(e => { if (!/Kunci/.test(e.message)) $p('<div class="card empty" style="margin-top:30vh">❌ Gagal memuat data: ' + esc(e.message || e) + '<br><br><button class="btn" onclick="loadScr();location.reload()">Coba lagi</button></div>'); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 </script>
 </body>
