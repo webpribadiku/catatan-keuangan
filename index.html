@@ -783,7 +783,6 @@ function formTrx(id, jenisAwal, kunci) {
       const btn = document.getElementById('fSave'); btn.disabled = true; btn.textContent = 'Menyimpan…';
       if (await act('saveTransaksi', p, t ? 'Transaksi diperbarui' : 'Transaksi tersimpan')) closeSheet(); else { btn.disabled = false; btn.textContent = 'Simpan'; }
     };
-    if (!t && !keep.nom) setTimeout(() => n.focus(), 80);
   };
   document.getElementById('sheet').innerHTML = '';
   draw();
