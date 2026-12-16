@@ -244,7 +244,7 @@ a{color:var(--c3)}
 <nav class="nav" id="nav" style="display:none">
   <button data-p="beranda"></button>
   <button data-p="analitik"></button>
-  <button class="fab" title="Catat transaksi" onclick="formTrx()"></button>
+  <button class="fab" title="Catat pengeluaran" onclick="formTrx(null,'Pengeluaran',true)"></button>
   <button data-p="riwayat"></button>
   <button data-p="lainnya"></button>
 </nav>
@@ -458,14 +458,14 @@ function pBeranda() {
     '<button class="sbar" onclick="' + cari + '">' + ic('search') + 'Cari transaksi</button>' +
     '<button class="ib" title="Anggaran" onclick="go(\'anggaran\',\'beranda\')">' + ic('bell') + (warn ? '<span class="dot"></span>' : '') + '</button></div>' +
     '<div class="hero"><div class="top"><div class="lbl">Saldo<button onclick="toggleHide()" title="Sembunyikan saldo">' + ic(HIDE ? 'eyeoff' : 'eye') + '</button></div>' +
-    '<button class="bars" onclick="formTrx()" title="Catat transaksi">' + ic('plus') + '</button></div>' +
+    '<button class="bars" onclick="formTrx(null,\'Pemasukan\',true)" title="Tambah pemasukan">' + ic('plus') + '</button></div>' +
     '<div class="amt"><div class="big">' + (HIDE ? 'Rp••••••' : (saldo < 0 ? '-' : '') + 'Rp' + fmt(saldo)) + '</div>' +
     (pct !== null && isFinite(pct) && !HIDE ? '<div class="chg"><span class="chip">' + (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%</span><br>vs bulan lalu</div>' : '') + '</div>' +
     '<div class="mini"><span>Saldo saat ini</span><span class="dots2"><i style="background:#FF4B4B"></i><i style="background:#FFC23D"></i></span></div></div>' +
     '<div class="tiles">' +
     '<button class="tile" onclick="ui.anTab=\'keluar\';ui.anPer=\'bulan\';ui.anBulan=\'\';go(\'analitik\')"><b>Pengeluaran</b><span class="s">Bulan ' + bl + '</span><span class="v">' + tutup(rp(keluar)) + '</span><div class="pills">' + pills + '</div></button>' +
     '<button class="tile" onclick="ui.anTab=\'masuk\';ui.anPer=\'bulan\';ui.anBulan=\'\';go(\'analitik\')"><b>Pemasukan</b><span class="s">Bulan ' + bl + '</span><span class="v inc">' + tutup(rp(masuk)) + '</span><div class="circ">' + circ + '</div></button></div>' +
-    '<div class="grid3"><div class="sqcol"><button class="sq" title="Cari" onclick="' + cari + '">' + ic('search') + '</button><button class="sq" title="Catat transaksi" onclick="formTrx()">' + ic('plus') + '</button></div>' +
+    '<div class="grid3"><div class="sqcol"><button class="sq" title="Cari" onclick="' + cari + '">' + ic('search') + '</button><button class="sq" title="Riwayat" onclick="go(\'riwayat\')">' + ic('list') + '</button></div>' +
     '<button class="tile icn" onclick="go(\'anggaran\',\'beranda\')"><span class="ic">' + ic('target') + '</span><b>Anggaran</b><span class="s">' + angTxt + '</span></button>' +
     '<button class="tile icn" onclick="go(\'lainnya\')"><span class="ic">' + ic('grid') + '</span><b>Semua menu</b><span class="s">Laporan, kategori, pengaturan</span></button></div>' +
     '<div class="promo"><div><b>' + (tb ? esc(tb.Nama) : 'Target Tabungan') + '</b><div class="s">' + (tb ? tbPct + '% terkumpul · ' + (tb.Terkumpul >= tb.Target ? 'tercapai 🎉' : 'kurang ' + rp(tb.Target - tb.Terkumpul)) : 'Buat target, lalu setor lewat bot: nabung 100rb laptop') + '</div>' +
@@ -755,7 +755,7 @@ async function backup() {
 }
 
 /* ================= FORM TRANSAKSI ================= */
-function formTrx(id, jenisAwal) {
+function formTrx(id, jenisAwal, kunci) {
   const t = id ? S.transaksi.find(x => x.ID === id) : null;
   const st = { jenis: t ? t.Jenis : (jenisAwal || 'Pengeluaran'), kat: t ? t.Kategori : '', met: t ? t.Metode : '', sum: t ? t.Sumber : '' };
   const draw = () => {
@@ -764,13 +764,14 @@ function formTrx(id, jenisAwal) {
     const nom = document.getElementById('fNom'), ket = document.getElementById('fKet'), tg = document.getElementById('fTgl');
     const keep = { nom: nom ? nom.value : (t ? t.Nominal.toLocaleString('id-ID') : ''), ket: ket ? ket.value : (t ? t.Keterangan : ''), tg: tg ? tg.value : (t ? t.Tanggal : S.hariIni) };
     const chips = (arr, cur, key) => '<div class="chips">' + arr.map(x => '<button type="button" class="' + (cur === x[0] ? 'on' : '') + '" data-k="' + key + '" data-v="' + esc(x[0]) + '">' + (x[2] ? ic(x[2]) : '') + esc(x[1]) + '</button>').join('') + '</div>';
-    sheet('<h2>' + (t ? 'Edit' : 'Catat') + ' Transaksi</h2>' +
-      '<div class="tabs" style="margin:12px 0 4px">' + ['Pengeluaran', 'Pemasukan'].map(x => '<button type="button" class="' + (x === j ? 'on' : '') + '" data-j="' + x + '">' + x + '</button>').join('') + '</div>' +
+    const terkunci = kunci && !t;
+    sheet('<h2>' + (t ? 'Edit Transaksi' : terkunci ? (j === 'Pemasukan' ? 'Tambah Pemasukan' : 'Catat Pengeluaran') : 'Catat Transaksi') + '</h2>' +
+      (terkunci ? '<div style="height:10px"></div>' : '<div class="tabs" style="margin:12px 0 4px">' + ['Pengeluaran', 'Pemasukan'].map(x => '<button type="button" class="' + (x === j ? 'on' : '') + '" data-j="' + x + '">' + x + '</button>').join('') + '</div>') +
       '<div class="amtin"><span>Rp</span><input id="fNom" inputmode="numeric" placeholder="0" value="' + esc(keep.nom) + '"></div>' +
       '<label class="f">Kategori</label>' + chips(kats.map(k => [k.Nama, k.Nama, katIc(k.Nama)]), st.kat, 'kat') +
       (j === 'Pengeluaran' ? '<label class="f">Metode pembayaran (opsional)</label>' + chips([['', 'Tidak ada'], ['Tunai', 'Tunai'], ['Transfer', 'Transfer'], ['E-Wallet', 'E-Wallet']], st.met, 'met') : '') +
       (j === 'Pemasukan' ? '<label class="f">Sumber pemasukan</label>' + chips([['Gaji', 'Gaji'], ['Bisnis', 'Bisnis'], ['Bonus', 'Bonus'], ['Lainnya', 'Lainnya']], st.sum || 'Lainnya', 'sum') : '') +
-      '<label class="f">Keterangan</label><input class="inp" id="fKet" placeholder="mis. makan siang" value="' + esc(keep.ket) + '">' +
+      '<label class="f">Keterangan</label><input class="inp" id="fKet" placeholder="' + (j === 'Pemasukan' ? 'mis. gaji bulan ini' : 'mis. makan siang') + '" value="' + esc(keep.ket) + '">' +
       '<label class="f">Tanggal</label><input class="inp" type="date" id="fTgl" value="' + keep.tg + '">' +
       '<div class="act">' + (t ? '<button class="btn red" onclick="hapus(\'deleteTransaksi\',\'' + t.ID + '\',\'transaksi ini\')">' + ic('trash') + '</button>' : '') + '<button class="btn" onclick="closeSheet()">Batal</button><button class="btn pri" id="fSave">Simpan</button></div>');
     document.querySelectorAll('#sheet [data-j]').forEach(b => b.onclick = () => { st.jenis = b.dataset.j; draw(); });
