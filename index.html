@@ -90,6 +90,11 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tile .s{font-size:12px;color:var(--muted);margin-top:2px}
 .tile .v{font-size:15px;font-weight:700;margin-top:auto;padding-top:12px;font-variant-numeric:tabular-nums}
 .pills{display:flex;gap:4px;margin-top:8px;height:14px}
+.tgt{display:flex;justify-content:center;margin:-6px 0 12px}
+.tgt button{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:99px}
+.tgt button.ada{border-style:solid;color:var(--ink)}
+.tgt button svg.i{width:15px;height:15px}
+.donut .c small{display:block;font-size:12px;font-weight:700;margin-top:4px}
 .hbar{margin-top:8px;height:10px;border-radius:99px;background:var(--card2);overflow:hidden;display:flex}
 .hbar i{display:block;height:100%}
 .hpct{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-size:11.5px;color:var(--muted)}
@@ -388,13 +393,15 @@ async function act(action, p, pesan) {
 }
 
 /* ================= BATAS HARIAN ================= */
-const BATAS_HARIAN = 50000;
+const BATAS_BAWAAN = 50000;
+const batasHari = () => (S && S.target && typeof S.target.hari === 'number') ? S.target.hari : BATAS_BAWAAN;
+const targetPer = per => per === 'hari' ? batasHari() : ((S && S.target && S.target[per]) || 0);
 const keluarTgl = ymd => S.transaksi.filter(t => t.Jenis === 'Pengeluaran' && t.Tanggal === ymd).reduce((a, t) => a + Number(t.Nominal || 0), 0);
 function cekHarian(ymd) {
-  const tot = keluarTgl(ymd); if (tot <= BATAS_HARIAN) return;
+  const tot = keluarTgl(ymd); if (!batasHari() || tot <= batasHari()) return;
   const kapan = ymd === S.hariIni ? 'hari ini' : 'tanggal ' + tgl(ymd);
   sheet('<div class="peringatan"><div class="big">🚨</div><h2>Pengeluaran ' + kapan + ' lewat batas</h2>' +
-    '<p class="mut">Total pengeluaran ' + kapan + ' <b style="color:var(--ink)">' + rp(tot) + '</b>, sudah melewati batas harian ' + rp(BATAS_HARIAN) + ' (lebih ' + rp(tot - BATAS_HARIAN) + ').</p></div>' +
+    '<p class="mut">Total pengeluaran ' + kapan + ' <b style="color:var(--ink)">' + rp(tot) + '</b>, sudah melewati batas harian ' + rp(batasHari()) + ' (lebih ' + rp(tot - batasHari()) + ').</p></div>' +
     '<div class="act"><button class="btn pri" onclick="closeSheet()">Oke, mengerti</button></div>');
 }
 
@@ -406,9 +413,9 @@ function daftarNotif() {
   // batas harian: catat sekali per hari, di transaksi yang membuat total lewat batas
   const perHari = {};
   trx.filter(t => t.Jenis === 'Pengeluaran').forEach(t => (perHari[t.Tanggal] = perHari[t.Tanggal] || []).push(t));
-  Object.keys(perHari).forEach(d => {
+  if (batasHari()) Object.keys(perHari).forEach(d => {
     let tot = 0; const list = perHari[d].slice().sort((a, b) => a.Dibuat < b.Dibuat ? -1 : 1);
-    for (const t of list) { const sebelum = tot; tot += Number(t.Nominal || 0); if (sebelum <= BATAS_HARIAN && tot > BATAS_HARIAN) { out.push({ waktu: t.Dibuat, jenis: 'lim', tgl: d, total: keluarTgl(d) }); break; } }
+    for (const t of list) { const sebelum = tot; tot += Number(t.Nominal || 0); if (sebelum <= batasHari() && tot > batasHari()) { out.push({ waktu: t.Dibuat, jenis: 'lim', tgl: d, total: keluarTgl(d) }); break; } }
   });
   return out.sort((a, b) => a.waktu < b.waktu ? 1 : a.waktu > b.waktu ? -1 : (a.jenis === 'lim' ? -1 : 1)).slice(0, 150);
 }
@@ -434,7 +441,7 @@ function pNotifikasi() {
     const baru = n.waktu > b ? ' baru' : '';
     if (n.jenis === 'lim') {
       html += '<button class="ntf' + baru + '" onclick="go(\'riwayat\')"><span class="av lim">🚨</span><div class="m"><div class="t">Batas harian terlewati</div>' +
-        '<div class="s"><span class="tag lim">Limit</span>Pengeluaran ' + (n.tgl === S.hariIni ? 'hari ini' : tgl(n.tgl)) + ' ' + rp(n.total) + ', lebih ' + rp(n.total - BATAS_HARIAN) + '</div></div><div class="w">' + jamNotif(n.waktu) + '</div></button>';
+        '<div class="s"><span class="tag lim">Limit</span>Pengeluaran ' + (n.tgl === S.hariIni ? 'hari ini' : tgl(n.tgl)) + ' ' + rp(n.total) + ', lebih ' + rp(n.total - batasHari()) + '</div></div><div class="w">' + jamNotif(n.waktu) + '</div></button>';
     } else {
       const t = n.t, masuk = n.jenis === 'in', ket = t.Keterangan ? ' · ' + esc(t.Keterangan) : '';
       html += '<button class="ntf' + baru + '" onclick="formTrx(\'' + t.ID + '\')">' + avKat(t.Kategori) + '<div class="m"><div class="t">' + (masuk ? 'Pemasukan ' : 'Pengeluaran ') + rp(t.Nominal) + '</div>' +
@@ -444,6 +451,18 @@ function pNotifikasi() {
   if (grup) html += '</div>';
   $p(hdrBack('Notifikasi') + (html || '<div class="card empty" style="margin-top:20px">Belum ada notifikasi</div>'));
   try { localStorage.setItem(KUNCI_DIBACA, new Date().toISOString()); } catch (e) { }
+}
+
+/* ================= TARGET PENGELUARAN ================= */
+const NAMA_PER = { hari: 'harian', minggu: 'mingguan', bulan: 'bulanan', tahun: 'tahunan' };
+function aturTarget(per) {
+  const now = targetPer(per);
+  sheet('<h2>Target pengeluaran ' + NAMA_PER[per] + '</h2><p class="mut" style="margin-top:6px">Batas maksimal pengeluaran per ' + { hari: 'hari', minggu: 'minggu', bulan: 'bulan', tahun: 'tahun' }[per] + '. Lingkaran di Analitik akan menunjukkan berapa persen yang sudah terpakai.' + (per === 'hari' ? ' Target ini juga dipakai untuk peringatan 🚨 di aplikasi dan bot Telegram.' : '') + '</p>' +
+    '<div class="amtin" style="margin-top:14px"><span>Rp</span><input id="tJml" inputmode="numeric" oninput="fmtInput(this)" placeholder="0" value="' + (now ? now.toLocaleString('id-ID') : '') + '"></div>' +
+    '<div class="act">' + (now ? '<button class="btn" id="tHapus">Hapus target</button>' : '<button class="btn" onclick="closeSheet()">Batal</button>') + '<button class="btn pri" id="tSave">Simpan</button></div>');
+  const simpan = async n => { const ok = await act('setTarget', { per: per, nominal: n }, n ? 'Target disimpan' : 'Target dihapus'); if (ok) closeSheet(); };
+  document.getElementById('tSave').onclick = () => { const n = parseNum(document.getElementById('tJml').value); if (!n) { toast('Isi nominal target dulu'); return; } simpan(n); };
+  const h = document.getElementById('tHapus'); if (h) h.onclick = () => simpan(0);
 }
 
 /* ================= CARI CEPAT ================= */
@@ -590,9 +609,9 @@ function pBeranda() {
   const tbPct = tb ? Math.round(tb.Terkumpul / tb.Target * 100) : 0;
   // pengeluaran hari ini (dibanding batas harian)
   const trxHari = S.transaksi.filter(t => t.Jenis === 'Pengeluaran' && t.Tanggal === h);
-  const kHari = sum(trxHari, 'Pengeluaran'), hPct = Math.round(kHari / BATAS_HARIAN * 100);
+  const kHari = sum(trxHari, 'Pengeluaran'), hPct = batasHari() ? Math.round(kHari / batasHari() * 100) : 0;
   const hWarna = hPct > 100 ? '#FF4B4B' : hPct >= 70 ? '#FFC23D' : '#17A34A';
-  const hSeg = kHari ? perKategori(trxHari, 'Pengeluaran').map(p => '<i style="width:' + (p[1] / Math.max(kHari, BATAS_HARIAN) * 100).toFixed(2) + '%;background:' + katWarna(p[0]) + '"></i>').join('') : '';
+  const hSeg = kHari ? perKategori(trxHari, 'Pengeluaran').map(p => '<i style="width:' + (p[1] / Math.max(kHari, batasHari() || kHari) * 100).toFixed(2) + '%;background:' + katWarna(p[0]) + '"></i>').join('') : '';
   const pills = kOut.length ? kOut.slice(0, 6).map(p => '<i style="flex:' + Math.max(p[1] / keluar, .07).toFixed(3) + ';background:' + katWarna(p[0]) + '"></i>').join('') : '<i style="flex:1;background:var(--card2)"></i>';
   const circ = kIn.length ? kIn.slice(0, 4).map(p => '<span style="background:' + katWarna(p[0]) + '">' + ic(katIc(p[0])) + '</span>').join('') : '<span style="background:var(--card2);color:var(--muted)">' + ic('plus') + '</span>';
   const deco = '<svg class="deco" viewBox="0 0 200 200">' + busur(100, 100, 72, [[285, 335, '#FF4B4B'], [352, 372, '#2F8FFF'], [30, 150, '#FFC23D'], [168, 200, '#17A34A'], [218, 268, '#6A2CFF']], 18) + '</svg>';
@@ -604,10 +623,10 @@ function pBeranda() {
     '<div class="amt"><div class="big">' + (HIDE ? 'Rp••••••' : (saldo < 0 ? '-' : '') + 'Rp' + fmt(saldo)) + '</div>' +
     (pct !== null && isFinite(pct) && !HIDE ? '<div class="chg"><span class="chip">' + (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%</span><br>vs bulan lalu</div>' : '') + '</div>' +
     '<div class="mini"><span>Saldo saat ini</span><span class="dots2"><i style="background:#FF4B4B"></i><i style="background:#FFC23D"></i></span></div></div>' +
-    (keluarTgl(h) > BATAS_HARIAN ? '<button class="harian" onclick="ui.q=\'\';go(\'riwayat\')"><span class="ic">🚨</span><div><b>Pengeluaran hari ini ' + tutup(rp(keluarTgl(h))) + '</b><span>Sudah lewat batas harian ' + rp(BATAS_HARIAN) + '</span></div></button>' : '') +
+    (batasHari() && keluarTgl(h) > batasHari() ? '<button class="harian" onclick="ui.q=\'\';go(\'riwayat\')"><span class="ic">🚨</span><div><b>Pengeluaran hari ini ' + tutup(rp(keluarTgl(h))) + '</b><span>Sudah lewat batas harian ' + rp(batasHari()) + '</span></div></button>' : '') +
     '<div class="tiles">' +
     '<button class="tile" onclick="ui.anTab=\'keluar\';ui.anPer=\'hari\';ui.anBulan=\'\';go(\'analitik\')"><b>Pengeluaran</b><span class="s">Hari ini</span><span class="v">' + tutup(rp(kHari)) + '</span>' +
-      '<div class="hbar">' + hSeg + '</div><div class="hpct"><b style="color:' + hWarna + '">' + (HIDE ? '••%' : hPct + '%') + '</b><span>dari ' + rp(BATAS_HARIAN) + '</span></div></button>' +
+      '<div class="hbar">' + hSeg + '</div>' + (batasHari() ? '<div class="hpct"><b style="color:' + hWarna + '">' + (HIDE ? '••%' : hPct + '%') + '</b><span>dari ' + rp(batasHari()) + '</span></div>' : '<div class="hpct"><span>Belum ada target harian</span></div>') + '</button>' +
     '<button class="tile" onclick="ui.anTab=\'masuk\';ui.anPer=\'bulan\';ui.anBulan=\'\';go(\'analitik\')"><b>Pemasukan</b><span class="s">Bulan ' + bl + '</span><span class="v inc">' + tutup(rp(masuk)) + '</span><div class="circ">' + circ + '</div></button></div>' +
     '<div class="grid3">' +
     '<button class="tile icn" onclick="go(\'anggaran\',\'beranda\')"><span class="ic">' + ic('target') + '</span><b>Anggaran</b><span class="s">' + angTxt + '</span></button>' +
@@ -632,10 +651,14 @@ function pAnalitik() {
   else { a = ym + '-01'; b = lastDay(ym); lbl = kini ? 'bulan ini' : blnLabel(ym); }
   const trx = sortTrx(S.transaksi.filter(t => t.Jenis === jenis && inRange(t, a, b)));
   const pairs = perKategori(trx, jenis), total = sum(trx, jenis);
+  const target = tab === 'keluar' ? targetPer(per) : 0, tPct = target ? Math.round(total / target * 100) : 0;
+  const tWarna = tPct > 100 ? '#FF4B4B' : tPct >= 70 ? '#FFC23D' : '#17A34A';
   let html = '<div class="hdr"><button class="back" onclick="go(\'beranda\')">' + ic('left') + 'Beranda</button>' +
     '<span class="mpick">' + ic('cal') + blnPendek(ym) + '<input type="month" value="' + ym + '" onchange="ui.anBulan=this.value;render()"></span></div>' +
     '<div class="tabs pill">' + [['keluar', 'Pengeluaran'], ['masuk', 'Pemasukan']].map(o => '<button class="' + (tab === o[0] ? 'on' : '') + '" onclick="ui.anTab=\'' + o[0] + '\';render()">' + o[1] + '</button>').join('') + '</div>' +
-    '<div class="donut"><canvas id="cDonut"></canvas><div class="c"><span>' + jenis + ' ' + lbl + '</span><b>' + rp(total) + '</b></div></div>' +
+    '<div class="donut"><canvas id="cDonut"></canvas><div class="c"><span>' + jenis + ' ' + lbl + '</span><b>' + rp(total) + '</b>' +
+      (target ? '<small style="color:' + tWarna + '">' + tPct + '% dari target</small>' : '') + '</div></div>' +
+    (tab === 'keluar' ? '<div class="tgt"><button class="' + (target ? 'ada' : '') + '" onclick="aturTarget(\'' + per + '\')">' + (target ? ic('target') + 'Target ' + NAMA_PER[per] + ' ' + rp(target) + ' · Ubah' : ic('plus') + 'Atur target ' + NAMA_PER[per]) + '</button></div>' : '') +
     '<div class="tabs">' + [['hari', 'Hari'], ['minggu', 'Minggu'], ['bulan', 'Bulan'], ['tahun', 'Tahun']].map(o => '<button class="' + (per === o[0] ? 'on' : '') + '" onclick="ui.anPer=\'' + o[0] + '\';render()">' + o[1] + '</button>').join('') + '</div>';
   if (pairs.length) html += '<div class="leg">' + pairs.map(p => '<div><i style="background:' + katWarna(p[0]) + '"></i><span>' + esc(p[0]) + '</span><b>' + Math.round(p[1] / total * 100) + '%</b></div>').join('') + '</div>';
   if (per === 'bulan') html += bannerAnalitik(ym, jenis);
@@ -646,9 +669,14 @@ function pAnalitik() {
   if (trx.length > 80) html += '<div class="empty">Menampilkan 80 transaksi terbaru</div>';
   html += '</div>';
   $p(html);
-  const ada = pairs.length > 0, data = ada ? pairs : [['Kosong', 1]];
-  chart('cDonut', { type: 'doughnut', data: { labels: data.map(p => p[0]), datasets: [{ data: data.map(p => p[1]), backgroundColor: ada ? pairs.map(p => katWarna(p[0])) : [css('--card2')], borderWidth: 0, borderRadius: 40, spacing: pairs.length > 1 ? 16 : 0 }] },
-    options: { responsive: true, maintainAspectRatio: false, cutout: '80%', plugins: { legend: { display: false }, tooltip: { enabled: ada, callbacks: { label: c => ' ' + c.label + ': ' + rp(c.parsed) } } } } });
+  const ada = pairs.length > 0;
+  let data = ada ? pairs.slice() : [['Kosong', 1]], warna = ada ? pairs.map(p => katWarna(p[0])) : [css('--card2')];
+  if (target) { // lingkaran jadi progres terhadap target: bagian berwarna = terpakai, abu-abu = sisa
+    data = pairs.slice(); warna = pairs.map(p => katWarna(p[0]));
+    if (total < target) { data.push(['Sisa target', target - total]); warna.push(css('--card2')); }
+  }
+  chart('cDonut', { type: 'doughnut', data: { labels: data.map(p => p[0]), datasets: [{ data: data.map(p => p[1]), backgroundColor: warna, borderWidth: 0, borderRadius: 40, spacing: data.length > 1 ? 16 : 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '80%', plugins: { legend: { display: false }, tooltip: { enabled: ada || !!target, callbacks: { label: c => ' ' + c.label + ': ' + rp(c.parsed) } } } } });
 }
 
 function bannerAnalitik(ym, jenis) {
