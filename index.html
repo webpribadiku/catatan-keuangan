@@ -478,7 +478,7 @@ const URUT = ['beranda', 'analitik', 'riwayat', 'lainnya'];
 function go(p, back, dariRiwayat) {
   const a = URUT.indexOf(PAGE), b = URUT.indexOf(p);
   ANIM = p === PAGE ? 'naik' : (a > -1 && b > -1) ? (b > a ? 'kanan' : 'kiri') : (b === -1 ? 'kanan' : 'kiri');
-  if (!dariRiwayat) catatLangkah(p);
+  if (!dariRiwayat) catatLangkah(p, back || ui.back);
   PAGE = p; if (back) ui.back = back; render(); window.scrollTo(0, 0);
 }
 function animasi(k) {
@@ -917,13 +917,13 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const SUBHAL = ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan', 'notifikasi'];
 let ABAIKAN = 0, SETELAH = null;
 function setelahRiwayat(f) { if (ABAIKAN) SETELAH = f; else f(); }
-function catatLangkah(p) {
+function catatLangkah(p, kembaliKe) {
   const st = history.state || {}, d = st.d || 0;
   if (st.sheet) return;
   try {
     if (p === 'beranda') { if (d > 0) { ABAIKAN++; history.go(-d); } return; }
     const mau = SUBHAL.includes(p) ? (SUBHAL.includes(st.hal) ? d : d + 1) : 1;
-    const isi = { hal: p, d: mau };
+    const isi = { hal: p, d: mau }; if (SUBHAL.includes(p) && kembaliKe) isi.back = kembaliKe;
     if (mau === d) history.replaceState(isi, '');
     else if (mau === d + 1) history.pushState(isi, '');
     else { ABAIKAN++; SETELAH = () => history.replaceState(isi, ''); history.go(mau - d); }
@@ -933,7 +933,15 @@ function pasangPenjaga() {
   const st = history.state || {};
   if (!st.d && !st.jaga && !st.sheet) { try { history.pushState({ hal: 'beranda', d: 0, jaga: 1 }, ''); } catch (e) { } }
 }
-try { history.replaceState({ hal: 'beranda', d: 0 }, ''); } catch (e) { }
+/* setelah dimuat ulang, buka lagi halaman terakhir */
+const HAL_ADA = ['beranda', 'analitik', 'riwayat', 'lainnya'].concat(SUBHAL);
+try {
+  const awal = history.state;
+  if (awal && HAL_ADA.includes(awal.hal) && awal.hal !== 'beranda') {
+    PAGE = awal.hal; if (awal.back) ui.back = awal.back;
+    if (awal.sheet) { ABAIKAN++; history.back(); }
+  } else if (!awal || !awal.jaga) history.replaceState({ hal: 'beranda', d: 0 }, '');
+} catch (e) { }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, pasangPenjaga, { capture: true, passive: true }));
 window.addEventListener('popstate', e => {
   if (ABAIKAN) { ABAIKAN--; if (!ABAIKAN && SETELAH) { const f = SETELAH; SETELAH = null; f(); } return; }
@@ -941,7 +949,7 @@ window.addEventListener('popstate', e => {
   if (document.getElementById('ov').classList.contains('show')) { closeSheet(true); if (st.hal === PAGE || !S) return; }
   if (!S) return;
   const hal = st.hal || 'beranda';
-  if (hal !== PAGE) { go(hal, null, true); return; }
+  if (hal !== PAGE) { go(hal, st.back || null, true); return; }
   if (PAGE === 'beranda' && !st.jaga && !st.d) toast('Tekan sekali lagi untuk keluar');
 });
 
