@@ -881,7 +881,7 @@ function bannerAnalitik(ym, jenis) {
 /* ================= RIWAYAT ================= */
 function rentangCepat() {
   const h = S.hariIni, ym = h.slice(0, 7), lalu = prevMonth(ym);
-  return [['Semua', '', ''], ['Hari ini', h, h], ['Kemarin', addDays(h, -1), addDays(h, -1)], ['Minggu ini', weekStart(h), h],
+  return [['Semua', '', ''], ['Hari ini', h, h], ['Minggu ini', weekStart(h), h],
     ['Bulan ini', ym + '-01', h], ['Bulan lalu', lalu + '-01', lastDay(lalu)]];
 }
 function pRiwayat() {
