@@ -90,6 +90,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tile .s{font-size:12px;color:var(--muted);margin-top:2px}
 .tile .v{font-size:15px;font-weight:700;margin-top:auto;padding-top:12px;font-variant-numeric:tabular-nums}
 .pills{display:flex;gap:4px;margin-top:8px;height:14px}
+.hbar{margin-top:8px;height:10px;border-radius:99px;background:var(--card2);overflow:hidden;display:flex}
+.hbar i{display:block;height:100%}
+.hpct{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-size:11.5px;color:var(--muted)}
+.hpct b{font-size:13px;font-weight:700}
 .pills i{height:14px;border-radius:99px;display:block;min-width:8px}
 .circ{display:flex;margin-top:6px;height:30px}
 .circ span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid var(--card)}
@@ -537,6 +541,11 @@ function pBeranda() {
   // tabungan
   const tb = S.tabungan.slice().sort((x, y) => (y.Terkumpul / y.Target) - (x.Terkumpul / x.Target)).find(t => t.Terkumpul < t.Target) || S.tabungan[0];
   const tbPct = tb ? Math.round(tb.Terkumpul / tb.Target * 100) : 0;
+  // pengeluaran hari ini (dibanding batas harian)
+  const trxHari = S.transaksi.filter(t => t.Jenis === 'Pengeluaran' && t.Tanggal === h);
+  const kHari = sum(trxHari, 'Pengeluaran'), hPct = Math.round(kHari / BATAS_HARIAN * 100);
+  const hWarna = hPct > 100 ? '#FF4B4B' : hPct >= 70 ? '#FFC23D' : '#17A34A';
+  const hSeg = kHari ? perKategori(trxHari, 'Pengeluaran').map(p => '<i style="width:' + (p[1] / Math.max(kHari, BATAS_HARIAN) * 100).toFixed(2) + '%;background:' + katWarna(p[0]) + '"></i>').join('') : '';
   const pills = kOut.length ? kOut.slice(0, 6).map(p => '<i style="flex:' + Math.max(p[1] / keluar, .07).toFixed(3) + ';background:' + katWarna(p[0]) + '"></i>').join('') : '<i style="flex:1;background:var(--card2)"></i>';
   const circ = kIn.length ? kIn.slice(0, 4).map(p => '<span style="background:' + katWarna(p[0]) + '">' + ic(katIc(p[0])) + '</span>').join('') : '<span style="background:var(--card2);color:var(--muted)">' + ic('plus') + '</span>';
   const deco = '<svg class="deco" viewBox="0 0 200 200">' + busur(100, 100, 72, [[285, 335, '#FF4B4B'], [352, 372, '#2F8FFF'], [30, 150, '#FFC23D'], [168, 200, '#17A34A'], [218, 268, '#6A2CFF']], 18) + '</svg>';
@@ -550,15 +559,16 @@ function pBeranda() {
     '<div class="mini"><span>Saldo saat ini</span><span class="dots2"><i style="background:#FF4B4B"></i><i style="background:#FFC23D"></i></span></div></div>' +
     (keluarTgl(h) > BATAS_HARIAN ? '<button class="harian" onclick="ui.q=\'\';go(\'riwayat\')"><span class="ic">🚨</span><div><b>Pengeluaran hari ini ' + tutup(rp(keluarTgl(h))) + '</b><span>Sudah lewat batas harian ' + rp(BATAS_HARIAN) + '</span></div></button>' : '') +
     '<div class="tiles">' +
-    '<button class="tile" onclick="ui.anTab=\'keluar\';ui.anPer=\'bulan\';ui.anBulan=\'\';go(\'analitik\')"><b>Pengeluaran</b><span class="s">Bulan ' + bl + '</span><span class="v">' + tutup(rp(keluar)) + '</span><div class="pills">' + pills + '</div></button>' +
+    '<button class="tile" onclick="ui.anTab=\'keluar\';ui.anPer=\'hari\';ui.anBulan=\'\';go(\'analitik\')"><b>Pengeluaran</b><span class="s">Hari ini</span><span class="v">' + tutup(rp(kHari)) + '</span>' +
+      '<div class="hbar">' + hSeg + '</div><div class="hpct"><b style="color:' + hWarna + '">' + (HIDE ? '••%' : hPct + '%') + '</b><span>dari ' + rp(BATAS_HARIAN) + '</span></div></button>' +
     '<button class="tile" onclick="ui.anTab=\'masuk\';ui.anPer=\'bulan\';ui.anBulan=\'\';go(\'analitik\')"><b>Pemasukan</b><span class="s">Bulan ' + bl + '</span><span class="v inc">' + tutup(rp(masuk)) + '</span><div class="circ">' + circ + '</div></button></div>' +
     '<div class="grid3"><div class="sqcol"><button class="sq" title="Cari" onclick="' + cari + '">' + ic('search') + '</button><button class="sq" title="Riwayat" onclick="go(\'riwayat\')">' + ic('list') + '</button></div>' +
     '<button class="tile icn" onclick="go(\'anggaran\',\'beranda\')"><span class="ic">' + ic('target') + '</span><b>Anggaran</b><span class="s">' + angTxt + '</span></button>' +
     '<button class="tile icn" onclick="go(\'lainnya\')"><span class="ic">' + ic('grid') + '</span><b>Semua menu</b><span class="s">Laporan, kategori, pengaturan</span></button></div>' +
     '<div class="promo"><div><b>' + (tb ? esc(tb.Nama) : 'Target Tabungan') + '</b><div class="s">' + (tb ? tbPct + '% terkumpul · ' + (tb.Terkumpul >= tb.Target ? 'tercapai 🎉' : 'kurang ' + rp(tb.Target - tb.Terkumpul)) : 'Buat target, lalu setor lewat bot: nabung 100rb laptop') + '</div>' +
     '<button class="btn sm" onclick="go(\'tabungan\',\'beranda\')">' + (tb ? 'Lihat progres' : 'Buat target') + '</button></div>' + deco + '</div>' +
-    '<div class="sec"><h2>Transaksi Terbaru</h2><button class="link" onclick="go(\'riwayat\')">Lihat semua ' + ic('right') + '</button></div>' +
-    '<div class="card" style="padding:4px 16px">' + (sortTrx(S.transaksi).slice(0, 6).map(t => txRow(t)).join('') || '<div class="empty">Belum ada transaksi.<br>Catat lewat bot Telegram atau tombol +</div>') + '</div>');
+    '<div class="sec"><h2>Pengeluaran Hari Ini</h2><button class="link" onclick="go(\'riwayat\')">Lihat semua ' + ic('right') + '</button></div>' +
+    '<div class="card" style="padding:4px 16px">' + (sortTrx(trxHari).map(t => txRow(t)).join('') || '<div class="empty">Belum ada pengeluaran hari ini 👍</div>') + '</div>');
 }
 
 function toggleHide() { HIDE = !HIDE; try { localStorage.setItem('hideSaldo', HIDE ? '1' : '0'); } catch (e) { } render(); }
