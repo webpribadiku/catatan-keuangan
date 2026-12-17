@@ -613,21 +613,26 @@ html[data-theme="terang"] .ld-txt i{background:#9D7BFF}
 @media (prefers-reduced-motion:reduce){.ld-orb::before,.ld-orb img,.ld-txt i,.load{animation:none}.ld-ring,.spin .ring{animation-duration:3s}}
 
 /* ---------- form transaksi layar penuh ---------- */
-.sheet.full{max-width:520px;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0;padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));background:radial-gradient(90% 40% at 50% 0%,rgba(255,95,162,.26) 0%,transparent 70%),var(--bg);animation:tfNaik .28s cubic-bezier(.2,.8,.2,1)}
-.sheet.full:has(.tf.in){background:radial-gradient(90% 40% at 50% 0%,rgba(215,255,90,.20) 0%,transparent 70%),var(--bg)}
+.sheet.full{position:relative;max-width:520px;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0;padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));background:var(--bg);animation:tfNaik .3s cubic-bezier(.2,.8,.2,1)}
 .sheet.full .grab{display:none}
+.tf-glow{position:absolute;left:0;right:0;top:0;height:48%;pointer-events:none;transition:opacity .5s ease}
+.tf-glow.o{background:radial-gradient(90% 80% at 50% 0%,rgba(255,95,162,.28) 0%,transparent 70%)}
+.tf-glow.i{background:radial-gradient(90% 80% at 50% 0%,rgba(215,255,90,.20) 0%,transparent 70%);opacity:0}
+.sheet.j-in .tf-glow.o{opacity:0}.sheet.j-in .tf-glow.i{opacity:1}
 @keyframes tfNaik{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
-.tf{min-height:100%;display:flex;flex-direction:column;gap:14px}
+.tf{position:relative;min-height:100%;display:flex;flex-direction:column;gap:14px}
 .tf-top{display:flex;align-items:center;justify-content:space-between}
 .tf-ib{width:44px;height:44px;border-radius:15px;border:1px solid var(--glassLine);background:var(--glass);color:var(--ink);display:grid;place-items:center;flex:none}
 .tf-ib.kosong{visibility:hidden}
 .tf-ib.del{color:var(--out)}
-.tf-seg{display:flex;padding:4px;border-radius:15px;background:var(--glass);border:1px solid var(--glassLine)}
-.tf-seg button{height:36px;padding:0 18px;border:0;border-radius:11px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:800}
-.tf-seg button.on.out{background:#FF5FA2;color:#07070D}.tf-seg button.on.in{background:#D7FF5A;color:#07070D}
+.tf-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:15px;background:var(--glass);border:1px solid var(--glassLine);width:170px}
+.tf-seg::before{content:'';position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:11px;background:#FF5FA2;transition:transform .42s cubic-bezier(.3,1.25,.45,1),background-color .35s ease}
+.tf.in .tf-seg::before{transform:translateX(100%);background:#D7FF5A}
+.tf-seg button{position:relative;z-index:1;height:36px;border:0;border-radius:11px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:800;transition:color .3s ease}
+.tf-seg button.on{color:#07070D}
 .tf-amt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 2px}
 .tf-amt>span{font-size:13px;color:var(--muted)}
-.tf-amt b{font-family:var(--disp);font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1.05;color:#FF5FA2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf-amt b{font-family:var(--disp);font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1.05;color:#FF5FA2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .4s ease}
 .tf.in .tf-amt b{color:var(--in)}
 .tf-date{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:2px;padding:6px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--glassLine);font-size:12px;font-weight:700;color:var(--ink)}
 .tf-date svg.i{width:14px;height:14px}
@@ -637,25 +642,32 @@ html[data-theme="terang"] .ld-txt i{background:#9D7BFF}
 .tf-note input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:14px}
 .tf-note:focus-within{border-color:var(--pri)}
 .tf-chips{display:flex;flex-wrap:wrap;gap:8px}
-.tf-chips button{height:38px;padding:0 13px 0 10px;border-radius:999px;border:1.5px solid var(--glassLine);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.tf-chips button{height:38px;padding:0 13px 0 10px;border-radius:999px;border:1.5px solid var(--glassLine);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:background-color .25s,border-color .25s,color .25s}
 .tf-chips button svg.i{width:16px;height:16px}
-.tf-chips button.on{color:#07070D}
-.tf-opsi{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}
-.tf-opsi::-webkit-scrollbar{display:none}
-.tf-opsi span{font-size:12px;font-weight:700;color:var(--muted);flex:none;margin-right:2px}
-.tf-opsi button{flex:none;height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--glassLine);background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700}
-.tf-opsi button.on{background:var(--card2);color:var(--ink);border-color:var(--card2)}
-.tf .n-hint{margin-top:0}
+.tf-chips button.on{background:var(--w);border-color:var(--w);color:#07070D}
+.swap>*{animation:tfMasuk .38s cubic-bezier(.2,.8,.2,1) both}
+.swap>*:nth-child(2){animation-delay:.03s}.swap>*:nth-child(3){animation-delay:.06s}.swap>*:nth-child(4){animation-delay:.09s}.swap>*:nth-child(5){animation-delay:.12s}.swap>*:nth-child(n+6){animation-delay:.15s}
+@keyframes tfMasuk{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+.tf-opsi{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.tf-opsi-btn{height:30px;padding:0 8px 0 12px;border-radius:999px;border:1px solid var(--glassLine);background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.tf-opsi-btn b{color:var(--ink);font-weight:700}
+.tf-opsi-btn svg.i{width:14px;height:14px;transition:transform .25s}
+.tf-opsi-btn[aria-expanded="true"] svg.i{transform:rotate(180deg)}
+.tf-opsi-list{display:none;flex-wrap:wrap;gap:6px}
+.tf-opsi-list.buka{display:flex;animation:tfMasuk .25s ease both}
+.tf-opsi-list button{height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--glassLine);background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700}
+.tf-opsi-list button.on{background:var(--card2);color:var(--ink);border-color:var(--card2)}
 .tf-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
 .tf-keys button{height:58px;border-radius:18px;border:0;background:var(--glass);color:var(--ink);font-family:var(--disp);font-size:24px;font-weight:700;display:grid;place-items:center;transition:transform .08s,background .15s}
 html[data-theme="terang"] .tf-keys button{background:var(--card);box-shadow:var(--shadow)}
 .tf-keys button:active{transform:scale(.94);background:var(--card2)}
 .tf-keys button svg.i{width:26px;height:26px;stroke-width:2}
-.tf-save{height:58px;border-radius:20px;border:0;background:#FF5FA2;color:#07070D;font:inherit;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s}
+.tf-save{height:58px;border-radius:20px;border:0;background:#FF5FA2;color:#07070D;font:inherit;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s,background-color .4s ease}
 .tf.in .tf-save{background:#D7FF5A}
 .tf-save svg.i{width:20px;height:20px;stroke-width:2.6}
 .tf-save.mati{opacity:.45}
 @media (max-height:700px){.tf-keys button{height:48px}.tf-amt b{font-size:44px}.tf{gap:10px}}
+@media (prefers-reduced-motion:reduce){.tf-seg::before,.swap>*,.tf-glow,.tf-amt b,.tf-save{transition:none;animation:none}}
 </style>
 </head>
 <body>
@@ -1482,53 +1494,77 @@ async function backup() {
 function formTrx(id, jenisAwal, kunci) {
   const t = id ? S.transaksi.find(x => x.ID === id) : null;
   const st = { jenis: t ? t.Jenis : (jenisAwal || 'Pengeluaran'), kat: t ? t.Kategori : '', met: t ? (t.Metode || '') : '', sum: t ? (t.Sumber || 'Lainnya') : 'Lainnya',
-    nom: t ? String(Math.round(t.Nominal)) : '', ket: t ? (t.Keterangan || '') : '', tg: t ? t.Tanggal : S.hariIni };
+    nom: t ? String(Math.round(t.Nominal)) : '', ket: t ? (t.Keterangan || '') : '', tg: t ? t.Tanggal : S.hariIni, opsiBuka: false };
   const labelTgl = d => { const x = toD(d); return (d === S.hariIni ? 'Hari ini, ' : d === addDays(S.hariIni, -1) ? 'Kemarin, ' : HARI_PJG[x.getDay()] + ', ') + x.getDate() + ' ' + BLN[x.getMonth()]; };
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'];
-  const draw = () => {
-    const j = st.jenis, keluar = j === 'Pengeluaran', kats = S.kategori.filter(k => k.Jenis === j);
+  const keluar = () => st.jenis === 'Pengeluaran';
+  const judul = () => t ? 'Edit ' + (keluar() ? 'pengeluaran' : 'pemasukan') : (keluar() ? 'Pengeluaran' : 'Pemasukan');
+
+  sheet('<div class="tf-glow o"></div><div class="tf-glow i"></div>' +
+    '<div class="tf ' + (keluar() ? 'out' : 'in') + '" id="tf">' +
+    '<div class="tf-top"><button type="button" class="tf-ib" aria-label="Tutup" onclick="closeSheet()">' + ic('x') + '</button>' +
+    '<div class="tf-seg" role="tablist">' + [['Pengeluaran', 'Keluar'], ['Pemasukan', 'Masuk']].map(x => '<button type="button" role="tab" data-j="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+    (t ? '<button type="button" class="tf-ib del" aria-label="Hapus transaksi" onclick="hapus(\'deleteTransaksi\',\'' + t.ID + '\',\'transaksi ini\')">' + ic('trash') + '</button>' : '<span class="tf-ib kosong"></span>') + '</div>' +
+    '<div class="tf-amt"><span id="fJudul"></span><b id="fAmt"></b>' +
+    '<label class="tf-date">' + ic('cal') + '<span id="fTglTxt">' + labelTgl(st.tg) + '</span><input type="date" id="fTgl" aria-label="Tanggal transaksi" value="' + st.tg + '"></label></div>' +
+    '<label class="tf-note"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>' +
+    '<input id="fKet" aria-label="Keterangan" value="' + esc(st.ket) + '"></label>' +
+    '<div class="tf-chips" id="fKat"></div>' +
+    '<div class="tf-opsi" id="fOpsi"></div>' +
+    '<div class="tf-keys">' + KEYS.map(k => '<button type="button" data-key="' + k + '" aria-label="' + (k === 'del' ? 'Hapus angka' : k) + '">' + (k === 'del' ? '<svg class="i" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/></svg>' : k) + '</button>').join('') + '</div>' +
+    '<button type="button" class="tf-save" id="fSave"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><span>' + (t ? 'Simpan perubahan' : 'Simpan') + '</span></button></div>');
+
+  const sh = document.getElementById('sheet'); sh.classList.add('full');
+  const tf = document.getElementById('tf'), amt = document.getElementById('fAmt'), save = document.getElementById('fSave');
+  const katBox = document.getElementById('fKat'), opsiBox = document.getElementById('fOpsi'), ket = document.getElementById('fKet');
+  const tampil = () => { amt.textContent = 'Rp' + fmt(Number(st.nom || 0)); save.classList.toggle('mati', !Number(st.nom)); };
+  const muncul = el => { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); };
+
+  const isiKategori = anim => {
+    const kats = S.kategori.filter(k => k.Jenis === st.jenis);
     if (!kats.some(k => k.Nama === st.kat)) st.kat = (kats[0] || {}).Nama || 'Lainnya';
-    const judul = t ? 'Edit ' + (keluar ? 'pengeluaran' : 'pemasukan') : (keluar ? 'Pengeluaran' : 'Pemasukan');
-    const opsi = keluar ? [['', 'Tanpa metode'], ['Tunai', 'Tunai'], ['Transfer', 'Transfer'], ['E-Wallet', 'E-Wallet']] : [['Gaji', 'Gaji'], ['Bisnis', 'Bisnis'], ['Bonus', 'Bonus'], ['Lainnya', 'Lainnya']];
-    const curOpsi = keluar ? st.met : st.sum;
-    sheet('<div class="tf ' + (keluar ? 'out' : 'in') + '">' +
-      '<div class="tf-top"><button type="button" class="tf-ib" aria-label="Tutup" onclick="closeSheet()">' + ic('x') + '</button>' +
-      '<div class="tf-seg">' + [['Pengeluaran', 'Keluar', 'out'], ['Pemasukan', 'Masuk', 'in']].map(x => '<button type="button" class="' + x[2] + (x[0] === j ? ' on' : '') + '" data-j="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
-      (t ? '<button type="button" class="tf-ib del" aria-label="Hapus transaksi" onclick="hapus(\'deleteTransaksi\',\'' + t.ID + '\',\'transaksi ini\')">' + ic('trash') + '</button>' : '<span class="tf-ib kosong"></span>') + '</div>' +
-      '<div class="tf-amt"><span>' + judul + '</span><b id="fAmt"></b>' +
-      '<label class="tf-date">' + ic('cal') + '<span id="fTglTxt">' + labelTgl(st.tg) + '</span><input type="date" id="fTgl" aria-label="Tanggal transaksi" value="' + st.tg + '"></label></div>' +
-      '<label class="tf-note">' + '<svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>' +
-      '<input id="fKet" aria-label="Keterangan" placeholder="Keterangan, mis. ' + (keluar ? 'makan bakso' : 'gaji bulan ini') + '" value="' + esc(st.ket) + '"></label>' +
-      '<div class="tf-chips">' + kats.map(k => { const w = katWarna(k.Nama), on = k.Nama === st.kat; return '<button type="button" data-k="kat" data-v="' + esc(k.Nama) + '" class="' + (on ? 'on' : '') + '"' + (on ? ' style="background:' + w + ';border-color:' + w + '"' : '') + '>' + ic(katIc(k.Nama)) + esc(k.Nama) + '</button>'; }).join('') +
-      (kats.length ? '' : '<span class="mut">Belum ada kategori ' + j.toLowerCase() + '.</span>') + '</div>' +
-      '<div class="tf-opsi"><span>' + (keluar ? 'Metode' : 'Sumber') + '</span>' + opsi.map(o => '<button type="button" data-k="' + (keluar ? 'met' : 'sum') + '" data-v="' + o[0] + '" class="' + (curOpsi === o[0] ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>' +
-      (t ? '' : '<div class="n-hint">' + ic('send') + '<span>Lebih cepat lewat bot: ketik <b>' + (keluar ? 'keluar 15rb bakso' : 'masuk 3jt gaji') + '</b></span></div>') +
-      '<div class="tf-keys">' + KEYS.map(k => '<button type="button" data-key="' + k + '" aria-label="' + (k === 'del' ? 'Hapus angka' : k) + '">' + (k === 'del' ? '<svg class="i" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/></svg>' : k) + '</button>').join('') + '</div>' +
-      '<button type="button" class="tf-save" id="fSave">' + ic('plus') + (t ? 'Simpan perubahan' : 'Simpan') + '</button></div>');
-    const sh = document.getElementById('sheet'); sh.classList.add('full');
-    const amt = document.getElementById('fAmt'), save = document.getElementById('fSave');
-    const tampil = () => { amt.textContent = 'Rp' + fmt(Number(st.nom || 0)); save.classList.toggle('mati', !Number(st.nom)); };
-    tampil();
-    save.querySelector('svg').innerHTML = '<path d="M5 12l5 5L20 7"/>';
-    sh.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { if (st.jenis !== b.dataset.j) { st.jenis = b.dataset.j; st.kat = ''; draw(); } });
-    sh.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { st[b.dataset.k] = b.dataset.v; draw(); });
-    sh.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
-      const k = b.dataset.key; let v = st.nom;
-      if (k === 'del') v = v.slice(0, -1); else if (k === '000') v = v ? v + '000' : ''; else v = (v === '' && k === '0') ? '' : v + k;
-      st.nom = v.slice(0, 11); tampil();
-    });
-    const ket = document.getElementById('fKet'); ket.oninput = () => { st.ket = ket.value; };
-    const tg = document.getElementById('fTgl'); tg.onchange = () => { st.tg = tg.value || S.hariIni; document.getElementById('fTglTxt').textContent = labelTgl(st.tg); };
-    save.onclick = async () => {
-      const n = Number(st.nom || 0); if (!n) return toast('Isi nominalnya dulu');
-      const p = Object.assign({}, t || {}, { Jenis: st.jenis, Nominal: n, Tanggal: st.tg || S.hariIni, Kategori: st.kat, Metode: st.jenis === 'Pengeluaran' ? st.met : '', Sumber: st.jenis === 'Pemasukan' ? (st.sum || 'Lainnya') : '', Keterangan: st.ket.trim() });
-      save.disabled = true; save.lastChild.textContent = 'Menyimpan…';
-      if (await act('saveTransaksi', p, t ? 'Transaksi diperbarui' : 'Transaksi tersimpan')) { closeSheet(); if (p.Jenis === 'Pengeluaran') setelahRiwayat(() => cekHarian(p.Tanggal)); }
-      else { save.disabled = false; save.lastChild.textContent = t ? 'Simpan perubahan' : 'Simpan'; }
-    };
+    katBox.innerHTML = kats.map(k => { const w = katWarna(k.Nama), on = k.Nama === st.kat; return '<button type="button" data-v="' + esc(k.Nama) + '" class="' + (on ? 'on' : '') + '" style="--w:' + w + '">' + ic(katIc(k.Nama)) + esc(k.Nama) + '</button>'; }).join('') ||
+      '<span class="mut">Belum ada kategori ' + st.jenis.toLowerCase() + '.</span>';
+    katBox.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { st.kat = b.dataset.v; katBox.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); });
+    if (anim) muncul(katBox);
   };
-  document.getElementById('sheet').innerHTML = '';
-  draw();
+  const isiOpsi = anim => {
+    const kl = keluar(), key = kl ? 'met' : 'sum';
+    const opsi = kl ? [['', 'Tanpa metode'], ['Tunai', 'Tunai'], ['Transfer', 'Transfer'], ['E-Wallet', 'E-Wallet']] : [['Gaji', 'Gaji'], ['Bisnis', 'Bisnis'], ['Bonus', 'Bonus'], ['Lainnya', 'Lainnya']];
+    const cur = opsi.find(o => o[0] === st[key]) || opsi[0];
+    opsiBox.innerHTML = '<button type="button" class="tf-opsi-btn" aria-expanded="' + st.opsiBuka + '">' + (kl ? 'Metode' : 'Sumber') + ': <b>' + cur[1] + '</b>' +
+      '<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>' +
+      '<div class="tf-opsi-list' + (st.opsiBuka ? ' buka' : '') + '">' + opsi.map(o => '<button type="button" data-o="' + o[0] + '" class="' + (o[0] === cur[0] ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>';
+    opsiBox.querySelector('.tf-opsi-btn').onclick = () => { st.opsiBuka = !st.opsiBuka; isiOpsi(false); };
+    opsiBox.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { st[key] = b.dataset.o; st.opsiBuka = false; isiOpsi(false); });
+    if (anim) muncul(opsiBox);
+  };
+  const aturJenis = anim => {
+    const kl = keluar();
+    tf.classList.toggle('out', kl); tf.classList.toggle('in', !kl);
+    sh.classList.toggle('j-in', !kl);
+    tf.querySelectorAll('[data-j]').forEach(b => { const on = b.dataset.j === st.jenis; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    document.getElementById('fJudul').textContent = judul();
+    ket.placeholder = 'Keterangan, mis. ' + (kl ? 'makan bakso' : 'gaji bulan ini');
+    isiKategori(anim); isiOpsi(anim);
+  };
+
+  aturJenis(false); tampil();
+  tf.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { if (st.jenis === b.dataset.j) return; st.jenis = b.dataset.j; st.kat = ''; st.opsiBuka = false; aturJenis(true); });
+  tf.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
+    const k = b.dataset.key; let v = st.nom;
+    if (k === 'del') v = v.slice(0, -1); else if (k === '000') v = v ? v + '000' : ''; else v = (v === '' && k === '0') ? '' : v + k;
+    st.nom = v.slice(0, 11); tampil();
+  });
+  ket.oninput = () => { st.ket = ket.value; };
+  const tg = document.getElementById('fTgl'); tg.onchange = () => { st.tg = tg.value || S.hariIni; document.getElementById('fTglTxt').textContent = labelTgl(st.tg); };
+  save.onclick = async () => {
+    const n = Number(st.nom || 0); if (!n) return toast('Isi nominalnya dulu');
+    const p = Object.assign({}, t || {}, { Jenis: st.jenis, Nominal: n, Tanggal: st.tg || S.hariIni, Kategori: st.kat, Metode: keluar() ? st.met : '', Sumber: keluar() ? '' : (st.sum || 'Lainnya'), Keterangan: st.ket.trim() });
+    const lbl = save.querySelector('span'); save.disabled = true; lbl.textContent = 'Menyimpan…';
+    if (await act('saveTransaksi', p, t ? 'Transaksi diperbarui' : 'Transaksi tersimpan')) { closeSheet(); if (p.Jenis === 'Pengeluaran') setelahRiwayat(() => cekHarian(p.Tanggal)); }
+    else { save.disabled = false; lbl.textContent = t ? 'Simpan perubahan' : 'Simpan'; }
+  };
 }
 
 /* ================= SHEET & HAPUS ================= */
