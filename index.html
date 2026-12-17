@@ -294,6 +294,9 @@ a{color:var(--c3)}
 #page.a-kiri>*{animation:pgKiri .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
 #nav button.pop svg{animation:pop .4s cubic-bezier(.2,.8,.2,1)}
 @media (prefers-reduced-motion:reduce){#page>*,#nav button svg{animation:none!important}}
+.menu .mi:nth-child(6) .av{background:#8E8E93}
+.smp-info{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted);background:var(--card);border-radius:14px;padding:11px 14px;margin:4px 0 12px}
+.smp-info svg.i{width:18px;height:18px;flex:none}
 .menu .mi:nth-child(1) .av{background:var(--c1)}.menu .mi:nth-child(2) .av{background:var(--c5)}.menu .mi:nth-child(3) .av{background:var(--c3)}.menu .mi:nth-child(4) .av{background:var(--c4);color:#111}.menu .mi:nth-child(5) .av{background:var(--c2)}
 </style>
 </head>
@@ -619,11 +622,11 @@ function render() {
   document.documentElement.setAttribute('data-theme', S.pengaturan.tema);
   document.querySelectorAll('#nav button[data-p]').forEach(b => {
     const n = NAV[b.dataset.p]; b.innerHTML = ic(n[0]) + n[1];
-    const aktif = b.dataset.p === PAGE || (b.dataset.p === 'lainnya' && ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan'].includes(PAGE));
+    const aktif = b.dataset.p === PAGE || (b.dataset.p === 'lainnya' && ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan', 'sampah'].includes(PAGE));
     b.classList.toggle('on', aktif); b.onclick = () => { if (b.dataset.p === 'analitik' && PAGE !== 'analitik') { ui.anPer = 'hari'; ui.anBulan = ''; } go(b.dataset.p); };
   });
   document.querySelector('#nav .fab').innerHTML = ic('plus'); document.getElementById('nav').style.display = '';
-  ({ beranda: pBeranda, analitik: pAnalitik, riwayat: pRiwayat, lainnya: pLainnya, kategori: pKategori, anggaran: pAnggaran, tabungan: pTabungan, laporan: pLaporan, pengaturan: pPengaturan, notifikasi: pNotifikasi })[PAGE]();
+  ({ beranda: pBeranda, analitik: pAnalitik, riwayat: pRiwayat, lainnya: pLainnya, kategori: pKategori, anggaran: pAnggaran, tabungan: pTabungan, laporan: pLaporan, pengaturan: pPengaturan, notifikasi: pNotifikasi, sampah: pSampah })[PAGE]();
   if (ANIM) { animasi(ANIM); ANIM = null; }
 }
 const $p = h => document.getElementById('page').innerHTML = h;
@@ -784,7 +787,8 @@ function pLainnya() {
     item('tabungan', 'wallet', 'Target Tabungan', 'Pantau progres tabunganmu') +
     item('kategori', 'tag', 'Kategori', 'Tambah, edit, hapus kategori') +
     item('laporan', 'file', 'Laporan Keuangan', 'Harian, mingguan, bulanan, tahunan · Excel/PDF') +
-    item('pengaturan', 'sliders', 'Pengaturan', 'Saldo awal, dark mode, backup, bot') + '</div>');
+    item('pengaturan', 'sliders', 'Pengaturan', 'Saldo awal, dark mode, backup, bot') +
+    item('sampah', 'trash', 'Tempat Sampah', (S.sampah && S.sampah.length ? S.sampah.length + ' data · ' : '') + 'Pulihkan data yang terhapus') + '</div>');
 }
 
 /* ================= KATEGORI ================= */
@@ -1024,9 +1028,51 @@ document.getElementById('ov').onclick = e => { if (e.target.id === 'ov') closeSh
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 const val = id => document.getElementById(id).value.trim();
 function hapus(action, id, nama) {
-  sheet('<h2>Hapus ' + esc(nama) + '?</h2><p class="mut">Data yang dihapus tidak bisa dikembalikan.</p>' +
+  sheet('<h2>Hapus ' + esc(nama) + '?</h2><p class="mut">Data akan dipindah ke Tempat Sampah dan masih bisa dipulihkan selama 30 hari.</p>' +
     '<div class="act"><button class="btn" onclick="closeSheet()">Batal</button><button class="btn pri" style="background:var(--out);color:#fff" id="hYa">Ya, hapus</button></div>');
   document.getElementById('hYa').onclick = async () => { if (await act(action, { ID: id }, 'Berhasil dihapus')) closeSheet(); };
+}
+
+/* ================= TEMPAT SAMPAH ================= */
+function infoSampah(x) {
+  const d = x.Data || {};
+  if (x.Asal === 'Transaksi') return { av: avKat(d.Kategori), judul: (d.Jenis === 'Pemasukan' ? 'Pemasukan ' : 'Pengeluaran ') + rp(d.Nominal), sub: [d.Kategori, d.Keterangan].filter(Boolean).map(esc).concat(d.Tanggal ? [tglPendek(String(d.Tanggal).slice(0, 10))] : []).join(' · ') };
+  if (x.Asal === 'Kategori') return { av: avKat(d.Nama), judul: 'Kategori ' + esc(d.Nama), sub: esc(d.Jenis || '') };
+  if (x.Asal === 'Anggaran') return { av: '<span class="av">' + ic('target') + '</span>', judul: 'Anggaran ' + esc(d.Kategori), sub: 'Batas ' + rp(d.Batas) + ' per bulan' };
+  if (x.Asal === 'Tabungan') return { av: '<span class="av">' + ic('wallet') + '</span>', judul: 'Tabungan ' + esc(d.Nama), sub: rp(d.Terkumpul) + ' dari ' + rp(d.Target) };
+  return { av: '<span class="av">' + ic('trash') + '</span>', judul: esc(x.Asal), sub: '' };
+}
+function sisaHari(iso) { return Math.max(0, 30 - Math.floor((Date.now() - new Date(iso).getTime()) / 864e5)); }
+function pSampah() {
+  const list = (S.sampah || []).slice().sort((a, b) => a.Dihapus < b.Dihapus ? 1 : -1);
+  let html = hdrBack('Tempat Sampah', list.length ? '<button class="link" style="color:var(--out)" onclick="kosongkanSampah()">Kosongkan</button>' : '') +
+    '<div class="smp-info">' + ic('trash') + '<span>Data yang dihapus disimpan di sini selama 30 hari, lalu terhapus otomatis. Ketuk untuk memulihkan.</span></div>';
+  if (!list.length) html += '<div class="card empty">Tempat sampah kosong 👍</div>';
+  else html += '<div class="card" style="padding:4px 16px">' + list.map(x => {
+    const i = infoSampah(x), d = new Date(x.Dihapus), sisa = sisaHari(x.Dihapus);
+    return '<button class="tx" onclick="opsiSampah(\'' + x.ID + '\')">' + i.av + '<div class="m"><div class="t">' + i.judul + '</div><div class="s">' + i.sub + '</div></div>' +
+      '<div class="n"><span>' + hariNotif(x.Dihapus) + ' ' + jamNotif(x.Dihapus) + '</span><span style="display:block;color:' + (sisa <= 3 ? 'var(--out)' : 'var(--muted)') + '">sisa ' + sisa + ' hari</span></div></button>';
+  }).join('') + '</div>';
+  $p(html);
+}
+function opsiSampah(id) {
+  const x = (S.sampah || []).find(s => s.ID === id); if (!x) return;
+  const i = infoSampah(x);
+  sheet('<h2>' + i.judul + '</h2><p class="mut">' + i.sub + '</p><p class="mut" style="margin-top:6px">Dihapus ' + hariNotif(x.Dihapus).toLowerCase() + ' pukul ' + jamNotif(x.Dihapus) + '. Terhapus otomatis dalam ' + sisaHari(x.Dihapus) + ' hari.</p>' +
+    '<div class="act" style="flex-direction:column;gap:10px"><button class="btn pri full" id="sPulih">Pulihkan</button>' +
+    '<button class="btn full" style="color:var(--out)" id="sHapus">Hapus permanen</button></div>');
+  document.getElementById('sPulih').onclick = async () => { if (await act('pulihkanSampah', { ID: id }, '✅ Data dipulihkan')) closeSheet(); };
+  document.getElementById('sHapus').onclick = () => {
+    sheet('<h2>Hapus permanen?</h2><p class="mut">"' + i.judul + '" akan dihapus selamanya dan tidak bisa dipulihkan lagi.</p>' +
+      '<div class="act"><button class="btn" onclick="closeSheet()">Batal</button><button class="btn pri" style="background:var(--out);color:#fff" id="sYa">Hapus permanen</button></div>');
+    document.getElementById('sYa').onclick = async () => { if (await act('hapusSampah', { ID: id }, 'Dihapus permanen')) closeSheet(); };
+  };
+}
+function kosongkanSampah() {
+  const n = (S.sampah || []).length;
+  sheet('<h2>Kosongkan tempat sampah?</h2><p class="mut">' + n + ' data akan dihapus selamanya dan tidak bisa dipulihkan lagi.</p>' +
+    '<div class="act"><button class="btn" onclick="closeSheet()">Batal</button><button class="btn pri" style="background:var(--out);color:#fff" id="kYa">Kosongkan</button></div>');
+  document.getElementById('kYa').onclick = async () => { if (await act('kosongkanSampah', {}, 'Tempat sampah dikosongkan')) closeSheet(); };
 }
 
 /* ================= PEMBARUAN OTOMATIS ================= */
@@ -1052,7 +1098,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
    Setiap langkah (pindah menu, buka form) dicatat ke riwayat browser saat jari menyentuh layar,
    supaya tombol kembali HP mundur selangkah demi selangkah sampai Beranda, lalu
    di Beranda perlu ditekan 2x untuk keluar. */
-const SUBHAL = ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan', 'notifikasi'];
+const SUBHAL = ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan', 'notifikasi', 'sampah'];
 let ABAIKAN = 0, SETELAH = null;
 function setelahRiwayat(f) { if (ABAIKAN) SETELAH = f; else f(); }
 function catatLangkah(p, kembaliKe) {
