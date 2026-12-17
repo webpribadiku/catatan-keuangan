@@ -128,6 +128,23 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .harian .ic{width:38px;height:38px;flex:none;border-radius:12px;background:#FF4B4B;color:#fff;display:grid;place-items:center;font-size:18px}
 .harian b{display:block;font-size:14px}.harian span{font-size:12.5px;color:var(--muted)}
 .peringatan{text-align:center;padding:6px 0 0}.peringatan .big{font-size:44px;line-height:1}.peringatan h2{margin:10px 0 6px}
+.tbk{background:var(--card);border-radius:20px;padding:14px 16px 6px;margin-top:10px;box-shadow:var(--shadow)}
+.tbk .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.tbk .hd b{font-size:15px}.tbk .hd span{font-size:12px;color:var(--muted);margin-left:6px;font-weight:500}
+.tbk .hd button{border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;display:inline-flex;align-items:center;gap:2px;padding:4px 0}
+.tbk .hd button svg.i{width:15px;height:15px}
+.tbr{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:var(--ink);text-align:left;font:inherit}
+.tbk .hd+.tbr{border-top:0}
+.tbr .rg{position:relative;width:46px;height:46px;flex:none}
+.tbr .rg svg{width:46px;height:46px;transform:rotate(-90deg)}
+.tbr .rg em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:11.5px;font-weight:700}
+.tbr .m{flex:1;min-width:0}
+.tbr .t{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbr .s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.tbr .bar2{height:5px;border-radius:99px;background:var(--card2);margin-top:7px;overflow:hidden}
+.tbr .bar2 i{display:block;height:100%;border-radius:99px}
+.tbr .sisa{text-align:right;font-size:11.5px;color:var(--muted);white-space:nowrap}.tbr .sisa b{display:block;font-size:13.5px;color:var(--ink);font-weight:700;margin-top:1px}
+.tbk .kosong{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0 12px;font-size:12.5px;color:var(--muted)}
 .promo{position:relative;overflow:hidden;background:var(--card);border-radius:20px;padding:16px;margin-top:10px;box-shadow:var(--shadow);min-height:118px}
 .promo>div{position:relative;z-index:1;max-width:62%}
 .promo b{font-size:15px}
@@ -465,6 +482,33 @@ function aturTarget(per) {
   const h = document.getElementById('tHapus'); if (h) h.onclick = () => simpan(0);
 }
 
+/* ================= KARTU TABUNGAN (BERANDA) ================= */
+const WARNA_TB = ['#6A2CFF', '#2F8FFF', '#FFC23D', '#FF4B4B', '#EC4899'];
+function cincin(pct, warna) {
+  const r = 19, k = 2 * Math.PI * r, isi = Math.max(0, Math.min(pct, 100)) / 100 * k;
+  return '<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="' + r + '" fill="none" stroke="var(--card2)" stroke-width="5"/>' +
+    (isi ? '<circle cx="23" cy="23" r="' + r + '" fill="none" stroke="' + warna + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + isi.toFixed(2) + ' ' + k.toFixed(2) + '"/>' : '') + '</svg>';
+}
+function kartuTabungan() {
+  const semua = S.tabungan.slice();
+  const ke = () => "go('tabungan','beranda')";
+  if (!semua.length) return '<div class="tbk"><div class="hd"><b>Tabungan</b></div><div class="kosong"><span>Belum ada target. Buat target, lalu setor lewat bot: <i>nabung 100rb laptop</i></span><button class="btn sm" onclick="' + ke() + '">Buat</button></div></div>';
+  // yang belum tercapai dulu (paling dekat tercapai di atas), yang sudah tercapai di belakang
+  const urut = semua.map((t, i) => ({ t, i, pct: t.Target ? t.Terkumpul / t.Target * 100 : 0 }))
+    .sort((a, b) => ((a.pct >= 100) - (b.pct >= 100)) || (b.pct - a.pct));
+  const tampil = urut.slice(0, 3), tot = semua.reduce((a, t) => a + t.Terkumpul, 0);
+  const sembunyi = v => HIDE ? '••••' : v;
+  return '<div class="tbk"><div class="hd"><div><b>Tabungan</b><span>' + sembunyi('Rp' + singkat(tot)) + ' terkumpul</span></div>' +
+    '<button onclick="' + ke() + '">' + (semua.length > 3 ? '+' + (semua.length - 3) + ' lainnya' : 'Lihat semua') + ic('right') + '</button></div>' +
+    tampil.map(o => {
+      const t = o.t, pct = Math.round(o.pct), w = pct >= 100 ? '#17A34A' : WARNA_TB[o.i % WARNA_TB.length];
+      const ket = pct >= 100 ? 'Tercapai 🎉' : sembunyi('Rp' + singkat(t.Terkumpul)) + ' dari ' + sembunyi('Rp' + singkat(t.Target));
+      return '<button class="tbr" onclick="' + ke() + '"><div class="rg">' + cincin(o.pct, w) + '<em>' + pct + '%</em></div>' +
+        '<div class="m"><div class="t">' + esc(t.Nama) + '</div><div class="s">' + ket + '</div></div>' +
+        (pct < 100 ? '<div class="sisa">kurang<b>' + sembunyi('Rp' + singkat(t.Target - t.Terkumpul)) + '</b></div>' : '') + '</button>';
+    }).join('') + '</div>';
+}
+
 /* ================= CARI CEPAT ================= */
 function bukaCari() {
   const el = document.getElementById('cari'), inp = document.getElementById('cIn');
@@ -631,8 +675,7 @@ function pBeranda() {
     '<div class="grid3">' +
     '<button class="tile icn" onclick="go(\'anggaran\',\'beranda\')"><span class="ic">' + ic('target') + '</span><b>Anggaran</b><span class="s">' + angTxt + '</span></button>' +
     '<button class="tile icn" onclick="go(\'lainnya\')"><span class="ic">' + ic('grid') + '</span><b>Semua menu</b><span class="s">Laporan, kategori, pengaturan</span></button></div>' +
-    '<div class="promo"><div><b>' + (tb ? esc(tb.Nama) : 'Target Tabungan') + '</b><div class="s">' + (tb ? tbPct + '% terkumpul · ' + (tb.Terkumpul >= tb.Target ? 'tercapai 🎉' : 'kurang ' + rp(tb.Target - tb.Terkumpul)) : 'Buat target, lalu setor lewat bot: nabung 100rb laptop') + '</div>' +
-    '<button class="btn sm" onclick="go(\'tabungan\',\'beranda\')">' + (tb ? 'Lihat progres' : 'Buat target') + '</button></div>' + deco + '</div>' +
+    kartuTabungan() +
     '<div class="sec"><h2>Pengeluaran Hari Ini</h2><button class="link" onclick="go(\'riwayat\')">Lihat semua ' + ic('right') + '</button></div>' +
     '<div class="card" style="padding:4px 16px">' + (sortTrx(trxHari).map(t => txRow(t)).join('') || '<div class="empty">Belum ada pengeluaran hari ini 👍</div>') + '</div>');
 }
