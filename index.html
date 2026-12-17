@@ -576,7 +576,7 @@ function render() {
   document.querySelectorAll('#nav button[data-p]').forEach(b => {
     const n = NAV[b.dataset.p]; b.innerHTML = ic(n[0]) + n[1];
     const aktif = b.dataset.p === PAGE || (b.dataset.p === 'lainnya' && ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan'].includes(PAGE));
-    b.classList.toggle('on', aktif); b.onclick = () => go(b.dataset.p);
+    b.classList.toggle('on', aktif); b.onclick = () => { if (b.dataset.p === 'analitik' && PAGE !== 'analitik') { ui.anPer = 'hari'; ui.anBulan = ''; } go(b.dataset.p); };
   });
   document.querySelector('#nav .fab').innerHTML = ic('plus'); document.getElementById('nav').style.display = '';
   ({ beranda: pBeranda, analitik: pAnalitik, riwayat: pRiwayat, lainnya: pLainnya, kategori: pKategori, anggaran: pAnggaran, tabungan: pTabungan, laporan: pLaporan, pengaturan: pPengaturan, notifikasi: pNotifikasi })[PAGE]();
@@ -641,7 +641,7 @@ function toggleHide() { HIDE = !HIDE; try { localStorage.setItem('hideSaldo', HI
 
 /* ================= ANALITIK ================= */
 function pAnalitik() {
-  const h = S.hariIni, ym = ui.anBulan || h.slice(0, 7), per = ui.anPer || 'bulan';
+  const h = S.hariIni, ym = ui.anBulan || h.slice(0, 7), per = ui.anPer || 'hari';
   const tab = ui.anTab === 'masuk' ? 'masuk' : 'keluar', jenis = tab === 'masuk' ? 'Pemasukan' : 'Pengeluaran';
   const kini = ym === h.slice(0, 7), anchor = kini ? h : lastDay(ym);
   let a, b, lbl;
