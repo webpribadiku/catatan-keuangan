@@ -804,7 +804,7 @@ function pAnalitik() {
   {
     const garis = ui.anKat ? 0 : garisTren(per, keluar, P);
     const JUDUL_TREN = { hari: 'Harian', minggu: 'Mingguan', bulan: 'Bulanan', tahun: 'Tahunan' };
-    html += '<div class="trend"><div class="hd"><b>' + JUDUL_TREN[per] + '</b>' + (garis ? '<span><i></i>Target ' + NAMA_PER[per] + '</span>' : '') + '</div><div class="cv"><canvas id="cTren"></canvas></div></div>';
+    html += '<div class="trend"><div class="hd"><b>' + JUDUL_TREN[per] + '</b></div><div class="cv"><canvas id="cTren"></canvas></div></div>';
   }
 
   // ---- kategori ----
