@@ -99,7 +99,21 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .circ span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid var(--card)}
 .circ span+span{margin-left:-6px}
 .circ svg.i{width:15px;height:15px}
-.grid3{display:grid;grid-template-columns:48px 1fr 1fr;gap:10px;margin-top:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.cari{position:fixed;inset:0;z-index:92;display:none;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px 0;background:rgba(0,0,0,.22);-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%)}
+:root[data-theme="terang"] .cari{background:rgba(255,255,255,.35)}
+.cari.show{display:flex;animation:cariMasuk .22s ease}
+@keyframes cariMasuk{from{opacity:0}to{opacity:1}}
+.cari .cbar{display:flex;gap:10px;align-items:center;max-width:720px;width:100%;margin:0 auto}
+.cari .cin{flex:1;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:0 12px;border:1px solid var(--line)}
+.cari .cin svg.i{width:18px;height:18px;color:var(--muted);flex:none}
+.cari input{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:11px 0;outline:0;min-width:0}
+.cari input::-webkit-search-cancel-button{display:none}
+.cari .cbatal{border:0;background:none;color:var(--ink);font:inherit;font-weight:600;font-size:14.5px;padding:8px 2px}
+.cari .chasil{flex:1;overflow:auto;overscroll-behavior:contain;margin-top:12px;padding-bottom:24px;max-width:720px;width:100%;margin-left:auto;margin-right:auto}
+.cari .chasil .card{background:color-mix(in srgb,var(--card) 88%,transparent)}
+.cari .clbl{font-size:12.5px;color:var(--muted);font-weight:600;margin:4px 4px 8px}
+.cari .ckosong{text-align:center;color:var(--muted);font-size:13.5px;padding:30px 10px}
 .sqcol{display:flex;flex-direction:column;gap:10px}
 .sq{flex:1;border:0;border-radius:14px;background:var(--card);color:var(--ink);display:grid;place-items:center;box-shadow:var(--shadow);min-height:43px}
 .tile.icn .ic{width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center}
@@ -274,6 +288,7 @@ a{color:var(--c3)}
   <button data-p="lainnya"></button>
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="cari" id="cari"><div class="cbar"><div class="cin" id="cIc"><input id="cIn" type="search" placeholder="Cari transaksi" autocomplete="off" enterkeyhint="search"></div><button class="cbatal" onclick="tutupCari()">Batal</button></div><div class="chasil" id="cHasil"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -431,6 +446,38 @@ function pNotifikasi() {
   try { localStorage.setItem(KUNCI_DIBACA, new Date().toISOString()); } catch (e) { }
 }
 
+/* ================= CARI CEPAT ================= */
+function bukaCari() {
+  const el = document.getElementById('cari'), inp = document.getElementById('cIn');
+  if (!document.getElementById('cIc').querySelector('svg')) document.getElementById('cIc').insertAdjacentHTML('afterbegin', ic('search'));
+  inp.value = ''; el.classList.add('show'); inp.focus(); kunciLayar(true); hasilCari();
+  const st = history.state || {}; if (!st.cari) { try { history.pushState(Object.assign({}, st, { cari: 1 }), ''); } catch (e) { } }
+}
+function tutupCari(dariRiwayat) {
+  const el = document.getElementById('cari'); if (!el.classList.contains('show')) return;
+  el.classList.remove('show'); document.getElementById('cIn').blur(); kunciLayar(false);
+  if (!dariRiwayat && history.state && history.state.cari) { ABAIKAN++; history.back(); }
+}
+function cocokCari(t, kata) {
+  const teks = [t.Keterangan, t.Kategori, t.Jenis, t.Metode, t.Sumber, t.Via, String(t.Nominal), tgl(t.Tanggal)].join(' ').toLowerCase();
+  return kata.every(k => teks.includes(k) || (/^[\d.]+$/.test(k) && String(t.Nominal).includes(k.replace(/\./g, ''))));
+}
+function hasilCari() {
+  if (!S) return;
+  const q = document.getElementById('cIn').value.trim(), box = document.getElementById('cHasil');
+  const baris = list => '<div class="card" style="padding:4px 16px">' + list.map(t => txRow(t).replace("onclick=\"formTrx('", "onclick=\"pilihCari('")).join('') + '</div>';
+  if (!q) { const baru = sortTrx(S.transaksi).slice(0, 8); box.innerHTML = baru.length ? '<div class="clbl">Transaksi terbaru</div>' + baris(baru) : '<div class="ckosong">Belum ada transaksi</div>'; return; }
+  const kata = q.toLowerCase().split(/\s+/), hasil = sortTrx(S.transaksi.filter(t => cocokCari(t, kata)));
+  box.innerHTML = hasil.length
+    ? '<div class="clbl">' + hasil.length + ' transaksi ditemukan</div>' + baris(hasil.slice(0, 40)) + (hasil.length > 40 ? '<button class="btn full" style="margin-top:12px" onclick="cariDiRiwayat()">Lihat semua di Riwayat</button>' : '')
+    : '<div class="ckosong">Tidak ada transaksi yang cocok dengan "' + esc(q) + '"</div>';
+}
+function pilihCari(id) { tutupCari(); setelahRiwayat(() => formTrx(id)); }
+function cariDiRiwayat() { const q = document.getElementById('cIn').value.trim(); tutupCari(); setelahRiwayat(() => { ui.q = q; go('riwayat'); }); }
+document.getElementById('cIn').addEventListener('input', hasilCari);
+document.getElementById('cIn').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+document.getElementById('cari').addEventListener('click', e => { if (e.target.id === 'cari' || e.target.id === 'cHasil') tutupCari(); });
+
 /* ================= UTIL ================= */
 const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -532,7 +579,7 @@ function pBeranda() {
   const kOut = perKategori(bln, 'Pengeluaran'), kIn = perKategori(bln, 'Pemasukan');
   const warn = S.anggaran.filter(a => pakaiAnggaran(a, ym) / a.Batas >= .8).length;
   const tutup = v => HIDE ? 'Rp••••' : v;
-  const cari = "go('riwayat');setTimeout(()=>document.getElementById('q').focus(),50)";
+  const cari = "bukaCari()";
   // anggaran
   const semua = S.anggaran.find(a => a.Kategori === 'Semua Pengeluaran');
   const batas = semua ? semua.Batas : S.anggaran.reduce((x, a) => x + a.Batas, 0);
@@ -562,7 +609,7 @@ function pBeranda() {
     '<button class="tile" onclick="ui.anTab=\'keluar\';ui.anPer=\'hari\';ui.anBulan=\'\';go(\'analitik\')"><b>Pengeluaran</b><span class="s">Hari ini</span><span class="v">' + tutup(rp(kHari)) + '</span>' +
       '<div class="hbar">' + hSeg + '</div><div class="hpct"><b style="color:' + hWarna + '">' + (HIDE ? '••%' : hPct + '%') + '</b><span>dari ' + rp(BATAS_HARIAN) + '</span></div></button>' +
     '<button class="tile" onclick="ui.anTab=\'masuk\';ui.anPer=\'bulan\';ui.anBulan=\'\';go(\'analitik\')"><b>Pemasukan</b><span class="s">Bulan ' + bl + '</span><span class="v inc">' + tutup(rp(masuk)) + '</span><div class="circ">' + circ + '</div></button></div>' +
-    '<div class="grid3"><div class="sqcol"><button class="sq" title="Cari" onclick="' + cari + '">' + ic('search') + '</button><button class="sq" title="Riwayat" onclick="go(\'riwayat\')">' + ic('list') + '</button></div>' +
+    '<div class="grid3">' +
     '<button class="tile icn" onclick="go(\'anggaran\',\'beranda\')"><span class="ic">' + ic('target') + '</span><b>Anggaran</b><span class="s">' + angTxt + '</span></button>' +
     '<button class="tile icn" onclick="go(\'lainnya\')"><span class="ic">' + ic('grid') + '</span><b>Semua menu</b><span class="s">Laporan, kategori, pengaturan</span></button></div>' +
     '<div class="promo"><div><b>' + (tb ? esc(tb.Nama) : 'Target Tabungan') + '</b><div class="s">' + (tb ? tbPct + '% terkumpul · ' + (tb.Terkumpul >= tb.Target ? 'tercapai 🎉' : 'kurang ' + rp(tb.Target - tb.Terkumpul)) : 'Buat target, lalu setor lewat bot: nabung 100rb laptop') + '</div>' +
@@ -939,7 +986,7 @@ let ABAIKAN = 0, SETELAH = null;
 function setelahRiwayat(f) { if (ABAIKAN) SETELAH = f; else f(); }
 function catatLangkah(p, kembaliKe) {
   const st = history.state || {}, d = st.d || 0;
-  if (st.sheet) return;
+  if (st.sheet || st.cari) return;
   try {
     if (p === 'beranda') { if (d > 0) { ABAIKAN++; history.go(-d); } return; }
     const mau = SUBHAL.includes(p) ? (SUBHAL.includes(st.hal) ? d : d + 1) : 1;
@@ -959,13 +1006,14 @@ try {
   const awal = history.state;
   if (awal && HAL_ADA.includes(awal.hal) && awal.hal !== 'beranda') {
     PAGE = awal.hal; if (awal.back) ui.back = awal.back;
-    if (awal.sheet) { ABAIKAN++; history.back(); }
+    if (awal.sheet || awal.cari) { ABAIKAN++; history.back(); }
   } else if (!awal || !awal.jaga) history.replaceState({ hal: 'beranda', d: 0 }, '');
 } catch (e) { }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, pasangPenjaga, { capture: true, passive: true }));
 window.addEventListener('popstate', e => {
   if (ABAIKAN) { ABAIKAN--; if (!ABAIKAN && SETELAH) { const f = SETELAH; SETELAH = null; f(); } return; }
   const st = e.state || {};
+  if (document.getElementById('cari').classList.contains('show')) { tutupCari(true); return; }
   if (document.getElementById('ov').classList.contains('show')) { closeSheet(true); if (st.hal === PAGE || !S) return; }
   if (!S) return;
   const hal = st.hal || 'beranda';
