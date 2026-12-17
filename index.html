@@ -794,9 +794,10 @@ function pAnalitik() {
   html += '<div class="ringkas">' + kotak.map(k => '<div><span>' + k[0] + '</span>' + k[1] + '</div>').join('') + '</div>';
 
   // ---- grafik tren (minggu, bulan, tahun) ----
-  if (per !== 'hari') {
+  {
     const garis = keluar ? (per === 'tahun' ? targetPer('bulan') : batasHari()) : 0;
-    html += '<div class="trend"><div class="hd"><b>' + (per === 'tahun' ? 'Per bulan' : 'Per hari') + '</b>' + (garis ? '<span><i></i>Target ' + (per === 'tahun' ? 'bulanan' : 'harian') + '</span>' : '') + '</div><div class="cv"><canvas id="cTren"></canvas></div></div>';
+    const JUDUL_TREN = { hari: '7 hari terakhir', minggu: 'Senin – Minggu', bulan: 'Tanggal 1 – ' + +P.b.slice(8) + ' ' + BULAN[+P.a.slice(5, 7) - 1], tahun: 'Januari – Desember ' + P.a.slice(0, 4) };
+    html += '<div class="trend"><div class="hd"><b>' + JUDUL_TREN[per] + '</b>' + (garis ? '<span><i></i>Target ' + (per === 'tahun' ? 'bulanan' : 'harian') + '</span>' : '') + '</div><div class="cv"><canvas id="cTren"></canvas></div></div>';
   }
 
   // ---- kategori ----
@@ -828,17 +829,22 @@ function pAnalitik() {
     options: { responsive: true, maintainAspectRatio: false, cutout: '80%', plugins: { legend: { display: false }, tooltip: { enabled: ada || !!target, callbacks: { label: c => ' ' + c.label + ': ' + rp(c.parsed) } } } } });
 
   // ---- gambar grafik tren ----
-  if (per !== 'hari') {
+  {
     let label = [], nilai = [], tglList = [];
     const sumber = S.transaksi.filter(t => t.Jenis === jenis && inRange(t, P.a, P.b) && (!ui.anKat || t.Kategori === ui.anKat));
-    if (per === 'tahun') {
+    const awalTren = per === 'hari' ? addDays(P.a, -6) : P.a;
+    const sumber2 = per === 'hari' ? S.transaksi.filter(t => t.Jenis === jenis && inRange(t, awalTren, P.b) && (!ui.anKat || t.Kategori === ui.anKat)) : null;
+    if (per === 'hari') {
+      for (let d = awalTren; d <= P.b; d = addDays(d, 1)) { tglList.push(d); label.push(d === h ? 'Hari ini' : HARI_PENDEK[toD(d).getDay()]); nilai.push(sum(sumber2.filter(t => t.Tanggal === d), jenis)); }
+    } else if (per === 'tahun') {
       for (let m = 1; m <= 12; m++) { const ym = P.a.slice(0, 4) + '-' + pad(m); label.push(BLN[m - 1]); tglList.push(ym); nilai.push(sum(sumber.filter(t => t.Tanggal.slice(0, 7) === ym), jenis)); }
     } else {
       for (let d = P.a; d <= P.b; d = addDays(d, 1)) { tglList.push(d); label.push(per === 'minggu' ? HARI_PENDEK[toD(d).getDay()] : String(+d.slice(8))); nilai.push(sum(sumber.filter(t => t.Tanggal === d), jenis)); }
     }
     const garis = keluar && !ui.anKat ? (per === 'tahun' ? targetPer('bulan') : batasHari()) : 0;
     const dasar = keluar ? css('--ink') : '#17A34A';
-    const ds = [{ type: 'bar', data: nilai, backgroundColor: nilai.map((v, i) => garis && v > garis ? '#FF4B4B' : (tglList[i] > (per === 'tahun' ? h.slice(0, 7) : h) ? css('--card2') : dasar)), borderRadius: 6, borderSkipped: false, maxBarThickness: 26, order: 2 }];
+    const redup = c => c + '59';
+    const ds = [{ type: 'bar', data: nilai, backgroundColor: nilai.map((v, i) => { const w = garis && v > garis ? '#FF4B4B' : (tglList[i] > (per === 'tahun' ? h.slice(0, 7) : h) ? css('--card2') : dasar); return per === 'hari' && tglList[i] !== P.a && w.startsWith('#') ? redup(w) : (per === 'hari' && tglList[i] !== P.a ? css('--muted') : w); }), borderRadius: 6, borderSkipped: false, maxBarThickness: 26, order: 2 }];
     if (garis) ds.push({ type: 'line', data: nilai.map(() => garis), borderColor: '#FF4B4B', borderWidth: 1.5, borderDash: [5, 4], pointRadius: 0, fill: false, order: 1 });
     chart('cTren', { data: { labels: label, datasets: ds }, options: { responsive: true, maintainAspectRatio: false,
       scales: { x: { grid: { display: false }, ticks: { autoSkip: per === 'bulan', maxTicksLimit: 8, maxRotation: 0, font: { size: 10.5 } } }, y: { beginAtZero: true, grid: { color: css('--line') }, border: { display: false }, ticks: { maxTicksLimit: 4, font: { size: 10.5 }, callback: v => v ? singkat(v) : '0' } } },
