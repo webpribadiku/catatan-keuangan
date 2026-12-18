@@ -911,6 +911,13 @@ const BATAS_BAWAAN = 50000;
 const batasHari = () => (S && S.target && typeof S.target.hari === 'number') ? S.target.hari : BATAS_BAWAAN;
 const targetPer = per => per === 'hari' ? batasHari() : ((S && S.target && S.target[per]) || 0);
 const keluarTgl = ymd => S.transaksi.filter(t => t.Jenis === 'Pengeluaran' && t.Tanggal === ymd).reduce((a, t) => a + Number(t.Nominal || 0), 0);
+function getarBatas(sebelum, sesudah) {
+  const b = batasHari(); if (!b || sesudah <= sebelum || !navigator.vibrate) return;
+  try {
+    if (sesudah > b) navigator.vibrate([200, 90, 200, 90, 320]);
+    else if (sesudah >= b * 0.8 && sebelum < b * 0.8) { navigator.vibrate(140); toast('⚠️ Pengeluaran hari ini sudah ' + Math.round(sesudah / b * 100) + '% dari batas'); }
+  } catch (e) { }
+}
 function cekHarian(ymd) {
   const tot = keluarTgl(ymd); if (!batasHari() || tot <= batasHari()) return;
   const kapan = ymd === S.hariIni ? 'hari ini' : 'tanggal ' + tgl(ymd);
@@ -1742,7 +1749,8 @@ function formTrx(id, jenisAwal, kunci) {
     const n = Number(st.nom || 0); if (!n) return toast('Isi nominalnya dulu');
     const p = Object.assign({}, t || {}, { Jenis: st.jenis, Nominal: n, Tanggal: st.tg || S.hariIni, Kategori: st.kat, Metode: keluar() ? st.met : '', Sumber: keluar() ? '' : (st.sum || 'Lainnya'), Keterangan: st.ket.trim() });
     const lbl = save.querySelector('span'); save.disabled = true; lbl.textContent = 'Menyimpan…';
-    if (await act('saveTransaksi', p, t ? 'Transaksi diperbarui' : 'Transaksi tersimpan')) { closeSheet(); if (p.Jenis === 'Pengeluaran') setelahRiwayat(() => cekHarian(p.Tanggal)); }
+    const sebelum = keluarTgl(p.Tanggal);
+    if (await act('saveTransaksi', p, t ? 'Transaksi diperbarui' : 'Transaksi tersimpan')) { closeSheet(); if (p.Jenis === 'Pengeluaran') { getarBatas(sebelum, keluarTgl(p.Tanggal)); setelahRiwayat(() => cekHarian(p.Tanggal)); } }
     else { save.disabled = false; lbl.textContent = t ? 'Simpan perubahan' : 'Simpan'; }
   };
 }
