@@ -840,7 +840,7 @@ function muat(on) {
   const sisa = Math.max(0, 750 - (Date.now() - MUAT_T0));
   MUAT_TO = setTimeout(() => {
     if (arc) { arc.style.strokeDashoffset = getComputedStyle(arc).strokeDashoffset; void arc.getBoundingClientRect(); }
-    el.classList.add('selesai'); if (teks) teks.textContent = 'Siap';
+    el.classList.add('selesai');
     if (arc) requestAnimationFrame(() => { arc.style.strokeDashoffset = '0'; });
     MUAT_TO = setTimeout(() => {
       el.classList.add('keluar');
