@@ -443,7 +443,7 @@ html[data-theme="terang"] .nav button.on{color:#12111C}
 .wc .deco{position:absolute;right:-90px;bottom:-110px;width:260px;height:260px;opacity:.25}
 .wc-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .wc-row>span:first-child{font-size:13px;font-weight:700;opacity:.88}
-.wc-chip{width:40px;height:30px;border-radius:7px;background:linear-gradient(135deg,#F7E3A1,#C9A64B);opacity:.9}
+.wc-chip{width:46px;height:34px;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}.wc-chip svg{width:100%;height:100%;display:block}
 .wc-lbl{display:flex;align-items:center;gap:8px;font-size:13px;opacity:.85}
 .wc-lbl button{width:30px;height:30px;border-radius:10px;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center}
 .wc-lbl svg.i{width:16px;height:16px}
@@ -1184,10 +1184,10 @@ function pBeranda() {
     '<button class="ib" aria-label="Cari transaksi" onclick="bukaCari()">' + ic('search') + '</button>' +
     '<button class="ib" aria-label="Notifikasi" onclick="go(\'notifikasi\',\'beranda\')">' + ic('bell') + (nb ? '<span class="badge">' + Math.min(nb, 99) + '</span>' : '') + '</button></div>' +
     '<div class="wcard"><div class="s1"></div><div class="s2"></div><div class="wc">' + deco +
-    '<div class="wc-row"><span>Dompet utama</span><span class="wc-chip"></span></div>' +
+    '<div class="wc-row"><span>Dompet utama</span><span class="wc-chip" aria-hidden="true"><svg viewBox="0 0 46 34"><defs><linearGradient id="cpG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBEBB5"/><stop offset=".45" stop-color="#E2C26B"/><stop offset=".7" stop-color="#C9A448"/><stop offset="1" stop-color="#F0D98C"/></linearGradient></defs><rect x=".5" y=".5" width="45" height="33" rx="6.5" fill="url(#cpG)" stroke="#A8842F" stroke-opacity=".55"/><g fill="none" stroke="#8C6B22" stroke-opacity=".65" stroke-width="1.1" stroke-linecap="round"><path d="M.5 11.5H14M.5 22.5H14M32 11.5H45.5M32 22.5H45.5"/><path d="M14 6.5Q14 4 16.5 4H29.5Q32 4 32 6.5V27.5Q32 30 29.5 30H16.5Q14 30 14 27.5Z"/><path d="M23 .5V4M23 30V33.5M14 17H32"/></g></svg></span></div>' +
     '<div><div class="wc-lbl">Saldo saat ini<button onclick="toggleHide()" aria-label="' + (HIDE ? 'Tampilkan saldo' : 'Sembunyikan saldo') + '">' + ic(HIDE ? 'eyeoff' : 'eye') + '</button></div>' +
     '<div class="wc-amt">' + (HIDE ? 'Rp••••••' : (saldo < 0 ? '-' : '') + 'Rp' + fmt(saldo)) + '</div></div>' +
-    '<div class="wc-row"><span class="wc-pill">' + (HIDE ? 'Saldo disembunyikan' : vs) + '</span><span class="wc-bot"><i class="' + (botOn ? 'on' : '') + '"></i>' + (botOn ? 'Bot aktif' : 'Bot belum aktif') + '</span></div></div></div>' +
+    '<div class="wc-row"><span class="wc-pill">' + (HIDE ? 'Saldo disembunyikan' : vs) + '</span></div></div></div>' +
     '<div class="n-qa">' +
     '<button onclick="formTrx(null,\'Pemasukan\',true)"><span class="q lime">' + ic('down') + '</span>Masuk</button>' +
     '<button onclick="formTrx(null,\'Pengeluaran\',true)"><span class="q pink">' + ic('up') + '</span>Keluar</button>' +
