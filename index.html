@@ -605,7 +605,7 @@ html[data-theme="terang"] .nav button.on{color:#12111C}
 html[data-theme="terang"] .n-hint b,html[data-theme="terang"] .n-botrow .ic{color:#007C8A}
 
 /* ---------- animasi memuat ---------- */
-.load{display:block;position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,#9D7BFF,#FF5FA2,#FFA24C,#D7FF5A);background-size:200% 100%;border-radius:0 3px 3px 0;box-shadow:0 0 12px rgba(255,95,162,.7);transition:width .6s cubic-bezier(.2,.8,.2,1),opacity .3s;animation:ldGeser 1.2s linear infinite;pointer-events:none}
+.load{display:none!important}
 .load.hilang{opacity:0}
 .muat{background:rgba(7,7,13,.55)}
 html[data-theme="terang"] .muat{background:rgba(244,243,250,.6)}
@@ -627,6 +627,29 @@ html[data-theme="terang"] .ld-txt i{background:#9D7BFF}
 @keyframes ldNapas{0%,100%{transform:scale(1)}50%{transform:scale(.92)}}
 @keyframes ldTitik{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-5px);opacity:1}}
 @media (prefers-reduced-motion:reduce){.ld-orb::before,.ld-orb img,.ld-txt i,.load{animation:none}.ld-ring,.spin .ring{animation-duration:3s}}
+/* animasi memuat v2: cincin progres + keluar halus */
+.muat{transition:opacity .38s ease,visibility 0s linear .38s}
+.muat.show{transition:opacity .2s ease}
+.ld-orb{width:112px;height:112px}
+.ld-svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ld-svg circle{fill:none;stroke-width:5;stroke-linecap:round}
+.ld-svg .trk{stroke:color-mix(in srgb,var(--ink) 10%,transparent)}
+.ld-svg .arc{stroke:url(#ldg);stroke-dasharray:339.3;stroke-dashoffset:339.3;filter:drop-shadow(0 0 6px rgba(255,95,162,.55))}
+.muat.show:not(.selesai) .arc{animation:ldIsi 2.4s cubic-bezier(.16,.84,.3,1) forwards}
+.muat.selesai .arc{transition:stroke-dashoffset .3s cubic-bezier(.3,.7,.3,1)}
+@keyframes ldIsi{0%{stroke-dashoffset:339.3}60%{stroke-dashoffset:110}100%{stroke-dashoffset:60}}
+.muat.show .ld-orb img{animation:ldMasuk .5s cubic-bezier(.2,1.4,.4,1) both,ldNapas 1.8s ease-in-out .5s infinite}
+@keyframes ldMasuk{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.muat.show .ld-txt{animation:ldNaik .45s .12s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ldNaik{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.ld-kilat{position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle,rgba(215,255,90,.55),transparent 65%);opacity:0;transform:scale(.6)}
+.muat.selesai .ld-kilat{animation:ldKilat .55s ease-out forwards}
+@keyframes ldKilat{0%{opacity:0;transform:scale(.6)}35%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+.muat.selesai .ld-txt i{animation:none;opacity:0;transition:opacity .2s}
+.muat .kotak{transition:transform .38s cubic-bezier(.4,0,.2,1),opacity .3s ease,filter .38s}
+.muat.keluar .kotak{transform:scale(1.12);opacity:0;filter:blur(6px)}
+.muat.keluar{opacity:0}
+@media (prefers-reduced-motion:reduce){.muat.show:not(.selesai) .arc{animation:none;stroke-dashoffset:90}.muat.show .ld-orb img,.muat.show .ld-txt,.muat.selesai .ld-kilat{animation:none}.muat.keluar .kotak{transform:none;filter:none}}
 
 /* ---------- form transaksi layar penuh ---------- */
 .sheet.full{position:relative;max-width:520px;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0;padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));background:var(--bg);animation:tfNaik .3s cubic-bezier(.2,.8,.2,1)}
@@ -726,7 +749,7 @@ html{scroll-behavior:auto}
 <body>
 <div class="load" id="load"></div>
 <div class="app" id="page"></div>
-<div class="muat show" id="muat" role="status" aria-live="polite"><div class="kotak"><div class="ld-orb"><div class="ld-ring"></div><div class="ld-ring r2"></div><img src="icon-192.png" alt=""></div><div class="ld-txt">Memuat data<i></i><i></i><i></i></div></div></div>
+<div class="muat show" id="muat" role="status" aria-live="polite"><div class="kotak"><div class="ld-orb"><svg class="ld-svg" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="ldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9D7BFF"/><stop offset=".45" stop-color="#FF5FA2"/><stop offset=".75" stop-color="#FFA24C"/><stop offset="1" stop-color="#D7FF5A"/></linearGradient></defs><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="ldArc" cx="60" cy="60" r="54"/></svg><div class="ld-kilat"></div><img src="icon-192.png" alt=""></div><div class="ld-txt"><span id="ldTeks">Memuat</span><i></i><i></i><i></i></div></div></div>
 <div class="spin" id="spin" role="status" aria-live="polite"><div class="ring"></div><span id="spinTxt">Memuat data…</span></div>
 <nav class="nav" id="nav" style="display:none">
   <button data-p="beranda"></button>
@@ -800,7 +823,31 @@ function spin(naik, teks) {
   if (naik) { document.getElementById('spinTxt').textContent = teks; el.classList.toggle('min', !teks); clearTimeout(SPIN_T); SPIN_T = setTimeout(() => { if (JALAN > 0) el.classList.add('show'); }, 250); }
   else if (!JALAN) { clearTimeout(SPIN_T); el.classList.remove('show'); }
 }
-const muat = on => document.getElementById('muat').classList.toggle('show', !!on);
+let MUAT_T0 = Date.now(), MUAT_TO = null;
+function muat(on) {
+  const el = document.getElementById('muat'); if (!el) return;
+  const arc = document.getElementById('ldArc'), teks = document.getElementById('ldTeks');
+  clearTimeout(MUAT_TO);
+  if (on) {
+    el.classList.remove('selesai', 'keluar'); if (arc) { arc.style.strokeDashoffset = ''; }
+    if (teks) teks.textContent = 'Memuat';
+    if (!el.classList.contains('show')) { el.classList.add('show'); MUAT_T0 = Date.now(); }
+    return;
+  }
+  if (!el.classList.contains('show')) return;
+  const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (tenang) { el.classList.remove('show', 'selesai', 'keluar'); return; }
+  const sisa = Math.max(0, 750 - (Date.now() - MUAT_T0));
+  MUAT_TO = setTimeout(() => {
+    if (arc) { arc.style.strokeDashoffset = getComputedStyle(arc).strokeDashoffset; void arc.getBoundingClientRect(); }
+    el.classList.add('selesai'); if (teks) teks.textContent = 'Siap';
+    if (arc) requestAnimationFrame(() => { arc.style.strokeDashoffset = '0'; });
+    MUAT_TO = setTimeout(() => {
+      el.classList.add('keluar');
+      MUAT_TO = setTimeout(() => el.classList.remove('show', 'selesai', 'keluar'), 400);
+    }, 380);
+  }, sisa);
+}
 const loadScr = () => muat(true);
 const KUNCI_CACHE = 'dataTerakhir';
 function simpanCache(d) { try { localStorage.setItem(KUNCI_CACHE, JSON.stringify(d)); } catch (e) { } }
