@@ -549,6 +549,15 @@ html[data-theme="terang"] .nav button.on{color:#12111C}
 .n-sum .br i{display:block;border-radius:5px}
 .n-sum .r2{display:flex;justify-content:space-between;font-size:12px;font-weight:700}
 .n-strip{display:flex;gap:6px;margin-bottom:16px}
+.n-strip-wrap{position:relative;touch-action:pan-y;display:flex;flex-direction:column}
+.pnav.mentok{animation:mentok .35s ease}
+@keyframes mentok{0%,100%{transform:none}30%{transform:translateX(-8px)}60%{transform:translateX(5px)}}
+.n-strip.gk{animation:stripKiri .32s cubic-bezier(.2,.8,.2,1)}.n-strip.gn{animation:stripKanan .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes stripKiri{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes stripKanan{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+.n-strip-now{order:-1;align-self:flex-end;margin:-4px 0 8px;border:0;background:var(--glass);color:var(--ink);font:inherit;font-size:11.5px;font-weight:800;padding:5px 8px 5px 11px;border-radius:99px;display:flex;align-items:center;gap:2px}
+.n-strip-now svg{width:14px;height:14px}
+@media (prefers-reduced-motion:reduce){.n-strip.gk,.n-strip.gn{animation:none}}
 .n-strip button{flex:1;height:72px;border-radius:18px;border:1px solid var(--glassLine);background:var(--glass);color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
 .n-strip button small{font-size:11px;font-weight:700;opacity:.8}
 .n-strip button b{font-family:var(--disp);font-size:19px;font-weight:800}
@@ -832,7 +841,7 @@ const avKat = (k, extra) => '<div class="av" style="background:' + katWarna(k) +
 
 /* ================= STATE & API ================= */
 let S = null, PAGE = 'beranda', CH = {}, HIDE = false, MIGR = false;
-const ui = { urut: '', anTab: 'keluar', anBulan: '', anTgl: '', anKat: '', q: '', fJenis: '', fKat: '', fDari: '', fSampai: '', limit: 60, lapTipe: 'bulanan', lapTgl: '', back: 'lainnya', buka: {} };
+const ui = { urut: '', anTab: 'keluar', anBulan: '', anTgl: '', anKat: '', q: '', fJenis: '', fKat: '', fDari: '', fSampai: '', limit: 60, lapTipe: 'bulanan', lapTgl: '', back: 'lainnya', buka: {}, rwMg: 0 };
 try { HIDE = localStorage.getItem('hideSaldo') === '1'; } catch (e) { }
 
 const API = 'https://catatan-keuangan-api.dutaolenk.workers.dev/';
@@ -1391,16 +1400,20 @@ function pRiwayat() {
   const besar = ui.urut === 'besar';
   const masuk = sum(data, 'Pemasukan'), keluar = sum(data, 'Pengeluaran'), net = masuk - keluar;
   const h = S.hariIni, bt = batasHari();
+  const satuHariAwal = !!ui.fDari && ui.fDari === ui.fSampai;
   const tot = masuk + keluar;
   let html = '<div class="n-hdr"><div><h1 class="n-h1">Riwayat</h1><div class="n-sub">' + labelRentang() + '</div></div><button class="n-btn" onclick="pilihTanggal()">' + ic('cal') + 'Tanggal</button></div>' +
     '<div class="n-sum"><div class="r1"><div><span>Arus kas bersih</span><b style="color:' + (net < 0 ? 'var(--out)' : 'var(--in)') + '">' + (HIDE ? 'Rp••••' : (net < 0 ? '−' : '+') + rp(Math.abs(net))) + '</b></div><span>' + data.length + ' transaksi</span></div>' +
     '<div class="br"><i style="flex:' + (tot ? masuk / tot : .5).toFixed(3) + ';background:var(--in)"></i><i style="flex:' + (tot ? keluar / tot : .5).toFixed(3) + ';background:var(--out)"></i></div>' +
     '<div class="r2"><span style="color:var(--in)">↓ Masuk ' + (HIDE ? '••••' : rp(masuk)) + '</span><span style="color:var(--out)">↑ Keluar ' + (HIDE ? '••••' : rp(keluar)) + '</span></div></div>';
   // strip 7 hari
-  html += '<div class="n-strip">' + Array.from({ length: 7 }, (_, i) => addDays(h, i - 6)).map(d => {
+  if (satuHariAwal && ui.fDari !== ui.rwSel && ui.fDari <= h) ui.rwMg = Math.max(0, Math.floor((toD(h) - toD(ui.fDari)) / 864e5 / 7));
+  ui.rwSel = satuHariAwal ? ui.fDari : '';
+  const akhirStrip = addDays(h, -7 * (ui.rwMg || 0));
+  html += '<div class="n-strip-wrap"><div class="n-strip" id="rwStrip">' + Array.from({ length: 7 }, (_, i) => addDays(akhirStrip, i - 6)).map(d => {
     const on = ui.fDari === d && ui.fSampai === d, ada = S.transaksi.some(t => t.Tanggal === d);
     return '<button class="' + (on ? 'on' : '') + '" aria-label="' + tgl(d) + '" onclick="ui.fDari=ui.fSampai=' + (on ? '\'\'' : '\'' + d + '\'') + ';ui.limit=60;render()"><small>' + HARI_PENDEK[toD(d).getDay()] + '</small><b>' + (+d.slice(8)) + '</b><i class="' + (ada ? 'on' : '') + '"></i></button>';
-  }).join('') + '</div>';
+  }).join('') + '</div>' + (ui.rwMg ? '<button class="n-strip-now" onclick="ui.rwMg=0;geserStrip(0)">Minggu ini ' + ic('right') + '</button>' : '') + '</div>';
   html += '<div class="n-srow"><div class="search">' + ic('search') + '<input id="q" aria-label="Cari transaksi" placeholder="Cari keterangan, kategori, nominal…" value="' + esc(ui.q) + '"></div>' +
     '<button class="n-btn" onclick="ui.urut=' + (besar ? '\'\'' : '\'besar\'') + ';render()">' + ic('chart') + (besar ? 'Terbesar' : 'Terbaru') + '</button></div>';
   html += '<div class="n-chips">' + [['', 'Semua'], ['Pemasukan', 'Masuk'], ['Pengeluaran', 'Keluar']].map(o => '<button class="' + (ui.fJenis === o[0] ? 'on' : '') + '" onclick="ui.fJenis=\'' + o[0] + '\';ui.fKat=\'\';render()">' + o[1] + '</button>').join('') +
@@ -1882,6 +1895,43 @@ window.addEventListener('popstate', e => {
   if (hal !== PAGE) { go(hal, st.back || null, true); return; }
   if (PAGE === 'beranda' && !st.jaga && !st.d) toast('Tekan sekali lagi untuk keluar');
 });
+
+/* geser (swipe) untuk ganti tanggal / periode */
+function geserStrip(arah) {
+  if (arah) ui.rwMg = Math.max(0, (ui.rwMg || 0) + arah);
+  render();
+  const st = document.getElementById('rwStrip'); if (st && arah) { st.classList.add(arah > 0 ? 'gn' : 'gk'); }
+}
+function geserHariRiwayat(arah) {
+  const n = addDays(ui.fDari, arah); if (n > S.hariIni) return false;
+  ui.fDari = ui.fSampai = n; ui.limit = 60; ANIM = arah > 0 ? 'kanan' : 'kiri'; render(); return true;
+}
+(function () {
+  let x0 = 0, y0 = 0, t0 = 0, el = null, aktif = false;
+  const pg = document.getElementById('page');
+  pg.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { aktif = false; return; }
+    const t = e.target; el = t;
+    aktif = (PAGE === 'analitik' || PAGE === 'riwayat') && !t.closest('.n-chips,.n-utab,input,textarea,select,.tabs');
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+  }, { passive: true });
+  pg.addEventListener('touchend', e => {
+    if (!aktif) return; aktif = false;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) < 55 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - t0 > 700) return;
+    if (x0 < 18 || x0 > innerWidth - 18) return; // biarkan gestur kembali bawaan HP
+    const arah = dx < 0 ? 1 : -1; // geser ke kiri = maju
+    if (PAGE === 'analitik') {
+      if (arah > 0 && !ui.anTgl) { const pn = document.querySelector('.pnav'); if (pn) { pn.classList.remove('mentok'); void pn.offsetWidth; pn.classList.add('mentok'); } return; }
+      geserPeriode(arah); return;
+    }
+    if (PAGE === 'riwayat') {
+      if (el && el.closest('.n-strip-wrap')) { if (arah < 0 || ui.rwMg > 0) geserStrip(-arah); return; }
+      if (ui.fDari && ui.fDari === ui.fSampai) geserHariRiwayat(arah);
+      else if (arah < 0) { ui.fDari = ui.fSampai = addDays(S.hariIni, -1); ui.limit = 60; ANIM = 'kiri'; render(); }
+    }
+  }, { passive: true });
+})();
 
 /* bentuk bar bawah berlekuk */
 function bentukNav() {
