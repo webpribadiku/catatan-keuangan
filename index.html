@@ -550,6 +550,14 @@ html[data-theme="terang"] .nav button.on{color:#12111C}
 .n-day .bb div{flex:1;height:6px;border-radius:3px;background:var(--card2);overflow:hidden}
 .n-day .bb div i{display:block;height:100%;border-radius:3px}
 .n-day .bb span{font-size:11px;font-weight:800;white-space:nowrap}
+.n-day.klik{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.n-day .chev{display:inline-flex;vertical-align:-3px;margin-right:6px;width:18px;height:18px;color:var(--muted);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.n-day .chev svg{width:18px;height:18px}
+.n-day:not(.tutup) .chev{transform:rotate(90deg)}
+.n-lip{display:grid;grid-template-rows:1fr;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.n-lip>div{overflow:hidden;min-height:0}
+.n-lip.tutup{grid-template-rows:0fr;opacity:0}
+.n-lip.tutup .n-list{margin-bottom:0}
 .n-list{border-radius:24px;padding:4px 16px}
 .n-empty{padding:34px 20px;border-radius:26px;border:1px dashed var(--glassLine);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:var(--muted);font-size:13px}
 .n-empty b{color:var(--ink);font-size:15px}
@@ -770,7 +778,7 @@ const avKat = (k, extra) => '<div class="av" style="background:' + katWarna(k) +
 
 /* ================= STATE & API ================= */
 let S = null, PAGE = 'beranda', CH = {}, HIDE = false, MIGR = false;
-const ui = { urut: '', anTab: 'keluar', anBulan: '', anTgl: '', anKat: '', q: '', fJenis: '', fKat: '', fDari: '', fSampai: '', limit: 60, lapTipe: 'bulanan', lapTgl: '', back: 'lainnya' };
+const ui = { urut: '', anTab: 'keluar', anBulan: '', anTgl: '', anKat: '', q: '', fJenis: '', fKat: '', fDari: '', fSampai: '', limit: 60, lapTipe: 'bulanan', lapTgl: '', back: 'lainnya', buka: {} };
 try { HIDE = localStorage.getItem('hideSaldo') === '1'; } catch (e) { }
 
 const API = 'https://catatan-keuangan-api.dutaolenk.workers.dev/';
@@ -1304,6 +1312,7 @@ function pRiwayat() {
   const kk = Object.keys(kc).sort((a, b) => kc[b] - kc[a]);
   if (kk.length > 1 || ui.fKat) html += '<div class="n-chips">' + kk.map(k => { const on = ui.fKat === k, w = katWarna(k); return '<button class="' + (on ? 'on' : '') + '" style="' + (on ? 'background:' + w + ';border-color:' + w + ';color:#07070D' : 'color:' + w) + '" onclick="ui.fKat=' + (on ? '\'\'' : '\'' + esc(k).replace(/'/g, "\\'") + '\'') + ';render()">' + ic(katIc(k)) + esc(k) + ' <small>' + kc[k] + '</small></button>'; }).join('') + '</div>';
 
+  const satuHari = !!ui.fDari && ui.fDari === ui.fSampai;
   const tampil = data.slice(0, ui.limit);
   const hariList = [...new Set(tampil.map(t => t.Tanggal))];
   hariList.forEach(d => {
@@ -1312,10 +1321,11 @@ function pRiwayat() {
     const semuaHari = data.filter(t => t.Tanggal === d), nt = sum(semuaHari, 'Pemasukan') - sum(semuaHari, 'Pengeluaran');
     const kOut = keluarTgl(d), p2 = bt ? Math.round(kOut / bt * 100) : 0, wc = kOut > bt ? '#FF5FA2' : p2 >= 70 ? '#FFA24C' : 'var(--in)';
     const dd = toD(d);
-    html += '<div class="n-day"><div class="a"><b>' + HARI_PJG[dd.getDay()] + ', ' + dd.getDate() + ' ' + BLN[dd.getMonth()] + (d === h ? ' · Hari ini' : d === addDays(h, -1) ? ' · Kemarin' : '') + ' <small>· ' + semuaHari.length + ' transaksi</small></b>' +
+    const bisaLipat = !satuHari && !qq, buka = !bisaLipat || (d in ui.buka ? ui.buka[d] : d === h);
+    html += '<div class="n-day' + (bisaLipat ? ' klik' : '') + (buka ? '' : ' tutup') + '"' + (bisaLipat ? ' role="button" aria-expanded="' + buka + '" onclick="lipatHari(\'' + d + '\',this)"' : '') + '><div class="a"><b>' + (bisaLipat ? '<span class="chev">' + ic('right') + '</span>' : '') + HARI_PJG[dd.getDay()] + ', ' + dd.getDate() + ' ' + BLN[dd.getMonth()] + (d === h ? ' · Hari ini' : d === addDays(h, -1) ? ' · Kemarin' : '') + ' <small>· ' + semuaHari.length + ' transaksi</small></b>' +
       '<em style="color:' + (nt < 0 ? 'var(--out)' : 'var(--in)') + '">' + (HIDE ? '••••' : (nt < 0 ? '−' : '+') + rp(Math.abs(nt))) + '</em></div>' +
       (bt && kOut ? '<div class="bb"><div><i style="width:' + Math.min(p2, 100) + '%;background:' + wc + '"></i></div><span style="color:' + wc + '">' + p2 + '% batas</span></div>' : '') + '</div>' +
-      '<div class="card n-list">' + isi.map(t => txRow(t, true)).join('') + '</div>';
+      '<div class="n-lip' + (buka ? '' : ' tutup') + '"><div><div class="card n-list">' + isi.map(t => txRow(t, true)).join('') + '</div></div></div>';
   });
   if (!data.length) html += '<div class="n-empty"><b>Tidak ada transaksi</b>' + (S.transaksi.length ? 'Coba ubah kata kunci, tanggal, atau filternya.' : 'Catat transaksi pertamamu dengan tombol +.') +
     '<button class="btn pri sm" onclick="ui.q=\'\';ui.fJenis=\'\';ui.fKat=\'\';ui.fDari=\'\';ui.fSampai=\'\';render()">Reset filter</button></div>';
@@ -1323,6 +1333,13 @@ function pRiwayat() {
   $p(html);
   const q = document.getElementById('q');
   q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { ui.q = q.value; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
+}
+
+function lipatHari(d, el) {
+  const buka = el.classList.contains('tutup');
+  ui.buka[d] = buka;
+  el.classList.toggle('tutup', !buka); el.setAttribute('aria-expanded', buka);
+  const lip = el.nextElementSibling; if (lip && lip.classList.contains('n-lip')) lip.classList.toggle('tutup', !buka);
 }
 
 /* ================= LAINNYA ================= */
