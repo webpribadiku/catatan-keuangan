@@ -421,7 +421,7 @@ html[data-theme="terang"] .nav button.on{color:#12111C}
 .nav button.on::after{background:currentColor}
 .nav .fab::after{display:none}
 .nav .fab{flex:0 0 56px;width:56px;height:56px;border-radius:28px;background:linear-gradient(135deg,#9D7BFF,#FF5FA2);color:#07070D;border:0;padding:0;box-shadow:0 8px 24px rgba(157,123,255,.45)}
-.nav .fab svg.i{stroke-width:3;width:32px;height:32px}
+.nav .fab svg.i{stroke-width:3.2;width:40px;height:40px}
 
 /* ---------- komponen baru ---------- */
 .n-top{display:flex;align-items:center;gap:12px;margin:2px 0 20px}
@@ -757,8 +757,8 @@ html[data-theme="terang"] .tf-keys button{background:var(--card);box-shadow:var(
 .nav-blur{position:absolute;inset:0;z-index:-2;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:35px;pointer-events:none}
 .nav-bg{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;overflow:visible;pointer-events:none;filter:drop-shadow(0 18px 30px rgba(0,0,0,.45))}
 .nav-bg path{fill:var(--navbg);stroke:var(--glassLine);stroke-width:1}
-.nav .fab{flex:0 0 80px;width:66px;height:66px;max-width:66px;margin:0 7px;border-radius:50%;transform:translateY(-16px);box-shadow:0 10px 26px rgba(157,123,255,.5)}
-.nav .fab:active{transform:translateY(-16px) scale(.9)}
+.nav .fab{flex:0 0 80px;width:66px;height:66px;max-width:66px;margin:0 7px;border-radius:50%;transform:translateY(-34px);box-shadow:0 0 0 7px color-mix(in srgb,var(--ink) 7%,transparent),0 10px 26px rgba(157,123,255,.45)}
+.nav .fab:active{transform:translateY(-34px) scale(.9)}
 .tx,.n-qa .q,.n-bento>button,.n-tiles button,.n-strip button,.menu .mi,.tbk,.banner,.wc-lbl button,.n-mini,.n-btn,.ib{transition:transform .16s ease,background-color .2s,opacity .2s}
 .tx:active,.menu .mi:active{transform:scale(.985)}
 .n-qa button:active .q,.n-bento>button:active,.n-tiles button:active,.n-strip button:active,.tbk:active,.banner:active,.n-mini:active,.n-btn:active,.ib:active{transform:scale(.95)}
@@ -1888,7 +1888,7 @@ function bentukNav() {
   const nav = document.getElementById('nav'), path = document.getElementById('navPath'); if (!nav || !path) return;
   const W = nav.clientWidth, H = nav.clientHeight; if (!W || !H) return;
   const R = H / 2, fab = nav.querySelector('.fab'), cx = fab ? fab.offsetLeft + fab.offsetWidth / 2 : W / 2;
-  const nr = 37, s2 = 12, cy = 19;
+  const nr = 42, s2 = 18, cy = 1;
   const dx = Math.sqrt((nr + s2) ** 2 - (s2 - cy) ** 2), fxL = cx - dx, fxR = cx + dx;
   const k = nr / (nr + s2), pxL = cx + (fxL - cx) * k, pxR = cx + (fxR - cx) * k, py = cy + (s2 - cy) * k;
   const f = n => n.toFixed(2);
