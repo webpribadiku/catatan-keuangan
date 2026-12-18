@@ -421,7 +421,7 @@ html[data-theme="terang"] .nav button.on{color:#12111C}
 .nav button.on::after{background:currentColor}
 .nav .fab::after{display:none}
 .nav .fab{flex:0 0 56px;width:56px;height:56px;border-radius:28px;background:linear-gradient(135deg,#9D7BFF,#FF5FA2);color:#07070D;border:0;padding:0;box-shadow:0 8px 24px rgba(157,123,255,.45)}
-.nav .fab svg.i{stroke-width:2.8}
+.nav .fab svg.i{stroke-width:2.8;width:26px;height:26px}
 
 /* ---------- komponen baru ---------- */
 .n-top{display:flex;align-items:center;gap:12px;margin:2px 0 20px}
@@ -752,6 +752,13 @@ html[data-theme="terang"] .tf-keys button{background:var(--card);box-shadow:var(
 @keyframes navPop{0%{transform:scale(.82)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
 .nav .fab{transition:transform .2s cubic-bezier(.3,1.4,.5,1),box-shadow .2s}
 .nav .fab:active{transform:scale(.9)}
+/* bar bawah berlekuk (notch) */
+.nav{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible}
+.nav-blur{position:absolute;inset:0;z-index:-2;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:35px;pointer-events:none}
+.nav-bg{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;overflow:visible;pointer-events:none;filter:drop-shadow(0 18px 30px rgba(0,0,0,.45))}
+.nav-bg path{fill:var(--navbg);stroke:var(--glassLine);stroke-width:1}
+.nav .fab{flex:0 0 80px;width:66px;height:66px;max-width:66px;margin:0 7px;border-radius:50%;transform:translateY(-30px);box-shadow:0 10px 26px rgba(157,123,255,.5)}
+.nav .fab:active{transform:translateY(-30px) scale(.9)}
 .tx,.n-qa .q,.n-bento>button,.n-tiles button,.n-strip button,.menu .mi,.tbk,.banner,.wc-lbl button,.n-mini,.n-btn,.ib{transition:transform .16s ease,background-color .2s,opacity .2s}
 .tx:active,.menu .mi:active{transform:scale(.985)}
 .n-qa button:active .q,.n-bento>button:active,.n-tiles button:active,.n-strip button:active,.tbk:active,.banner:active,.n-mini:active,.n-btn:active,.ib:active{transform:scale(.95)}
@@ -766,6 +773,7 @@ html{scroll-behavior:auto}
 <div class="muat show" id="muat" role="status" aria-live="polite"><div class="kotak"><div class="ld-orb"><svg class="ld-svg" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="ldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9D7BFF"/><stop offset=".45" stop-color="#FF5FA2"/><stop offset=".75" stop-color="#FFA24C"/><stop offset="1" stop-color="#D7FF5A"/></linearGradient></defs><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="ldArc" cx="60" cy="60" r="54"/></svg><div class="ld-kilat"></div><img src="icon-192.png" alt=""></div><div class="ld-txt"><span id="ldTeks">Memuat</span><i></i><i></i><i></i></div></div></div>
 <div class="spin" id="spin" role="status" aria-live="polite"><div class="ring"></div><span id="spinTxt">Memuat data…</span></div>
 <nav class="nav" id="nav" style="display:none">
+  <div class="nav-blur" aria-hidden="true"></div><svg class="nav-bg" aria-hidden="true"><path id="navPath"/></svg>
   <button data-p="beranda"></button>
   <button data-p="analitik"></button>
   <button class="fab" title="Catat pengeluaran" onclick="formTrx(null,'Pengeluaran',true)"></button>
@@ -1132,7 +1140,7 @@ function render() {
     const aktif = b.dataset.p === PAGE || (b.dataset.p === 'lainnya' && ['kategori', 'anggaran', 'tabungan', 'laporan', 'pengaturan', 'sampah'].includes(PAGE));
     b.classList.toggle('on', aktif); b.onclick = () => { if (b.dataset.p === 'analitik' && PAGE !== 'analitik') { ui.anPer = 'hari'; ui.anTgl = ''; ui.anKat = ''; } go(b.dataset.p); };
   });
-  document.querySelector('#nav .fab').innerHTML = ic('plus'); document.getElementById('nav').style.display = '';
+  document.querySelector('#nav .fab').innerHTML = ic('plus'); document.getElementById('nav').style.display = ''; bentukNav();
   ({ beranda: pBeranda, analitik: pAnalitik, riwayat: pRiwayat, lainnya: pLainnya, kategori: pKategori, anggaran: pAnggaran, tabungan: pTabungan, laporan: pLaporan, pengaturan: pPengaturan, notifikasi: pNotifikasi, sampah: pSampah })[PAGE]();
   if (ANIM) { animasi(ANIM); ANIM = null; }
   else { const ae = document.activeElement; if (!(ae && ae.id === 'q')) animasi('ganti'); }
@@ -1874,6 +1882,23 @@ window.addEventListener('popstate', e => {
   if (hal !== PAGE) { go(hal, st.back || null, true); return; }
   if (PAGE === 'beranda' && !st.jaga && !st.d) toast('Tekan sekali lagi untuk keluar');
 });
+
+/* bentuk bar bawah berlekuk */
+function bentukNav() {
+  const nav = document.getElementById('nav'), path = document.getElementById('navPath'); if (!nav || !path) return;
+  const W = nav.clientWidth, H = nav.clientHeight; if (!W || !H) return;
+  const R = H / 2, fab = nav.querySelector('.fab'), cx = fab ? fab.offsetLeft + fab.offsetWidth / 2 : W / 2;
+  const nr = 37, s2 = 12, cy = 5;
+  const dx = Math.sqrt((nr + s2) ** 2 - (s2 - cy) ** 2), fxL = cx - dx, fxR = cx + dx;
+  const k = nr / (nr + s2), pxL = cx + (fxL - cx) * k, pxR = cx + (fxR - cx) * k, py = cy + (s2 - cy) * k;
+  const f = n => n.toFixed(2);
+  const d = 'M' + f(R) + ',0 L' + f(fxL) + ',0 A' + s2 + ',' + s2 + ' 0 0 1 ' + f(pxL) + ',' + f(py) +
+    ' A' + nr + ',' + nr + ' 0 0 0 ' + f(pxR) + ',' + f(py) + ' A' + s2 + ',' + s2 + ' 0 0 1 ' + f(fxR) + ',0' +
+    ' L' + f(W - R) + ',0 A' + R + ',' + R + ' 0 0 1 ' + f(W - R) + ',' + H + ' L' + f(R) + ',' + H + ' A' + R + ',' + R + ' 0 0 1 ' + f(R) + ',0 Z';
+  path.setAttribute('d', d);
+  const bl = nav.querySelector('.nav-blur'); if (bl) { bl.style.clipPath = "path('" + d + "')"; bl.style.borderRadius = '0'; }
+}
+try { new ResizeObserver(bentukNav).observe(document.getElementById('nav')); } catch (e) { window.addEventListener('resize', bentukNav); }
 
 /* ================= START ================= */
 window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => Object.values(CH).forEach(c => c.resize()), 200); });
