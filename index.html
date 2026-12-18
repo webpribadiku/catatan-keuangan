@@ -773,7 +773,8 @@ let S = null, PAGE = 'beranda', CH = {}, HIDE = false, MIGR = false;
 const ui = { urut: '', anTab: 'keluar', anBulan: '', anTgl: '', anKat: '', q: '', fJenis: '', fKat: '', fDari: '', fSampai: '', limit: 60, lapTipe: 'bulanan', lapTgl: '', back: 'lainnya' };
 try { HIDE = localStorage.getItem('hideSaldo') === '1'; } catch (e) { }
 
-const API = 'https://script.google.com/macros/s/AKfycbzw_ExmZ7a9_AdL3kMU1GOfyix_0p2_S4f_zdIFbQeSxrj5RpbvN4Kkv2MPASwdm_c7/exec';
+const API = 'https://catatan-keuangan-api.dutaolenk.workers.dev/';
+const API_LAMA = 'https://script.google.com/macros/s/AKfycbzw_ExmZ7a9_AdL3kMU1GOfyix_0p2_S4f_zdIFbQeSxrj5RpbvN4Kkv2MPASwdm_c7/exec';
 let KEY = ''; try { KEY = localStorage.getItem('kunciKeuangan') || ''; } catch (e) { }
 let JALAN = 0, SPIN_T = null;
 function spin(naik, teks) {
@@ -1512,22 +1513,43 @@ function pPengaturan() {
     '<button class="btn pri full" style="margin-top:12px" onclick="simpanSaldoAwal()">Simpan saldo awal</button><div class="mut" style="margin-top:8px">Saldo sekarang: <b>' + rp(totalSaldo()) + '</b> · lewat bot: <span class="code">saldo awal 2jt</span></div></div>' +
     '<div class="card"><h3>Tampilan</h3><div class="split"><div style="display:flex;align-items:center;gap:10px"><div class="av">' + ic('moon') + '</div><div><b>Dark mode</b><div class="mut">Nyaman dipakai malam hari</div></div></div>' +
     '<div class="tabs sm" style="margin:0;width:170px"><button class="' + (p.tema !== 'gelap' ? 'on' : '') + '" onclick="gantiTema(\'terang\')">Terang</button><button class="' + (p.tema === 'gelap' ? 'on' : '') + '" onclick="gantiTema(\'gelap\')">Gelap</button></div></div></div>' +
-    '<div class="card"><h3>Backup & Ekspor</h3><div class="mut" style="margin-bottom:12px">Semua data tersimpan di Google Sheets milikmu. Backup membuat salinan spreadsheet di Google Drive.</div>' +
-    '<div class="tgl"><button class="btn pri" onclick="backup()">' + ic('cloud') + 'Backup ke Drive</button><button class="btn" onclick="eksporExcel(true)">' + ic('download') + 'Semua data (Excel)</button><a class="btn" href="' + esc(p.spreadsheetUrl) + '" target="_blank" style="text-decoration:none">Buka Spreadsheet</a></div><div id="bkInfo" style="margin-top:10px"></div></div>' +
+    (p.server === 'cloudflare' && !S.transaksi.length ? '<div class="card"><h3>Pindahkan Data Lama</h3><div class="mut" style="margin-bottom:12px">Ambil semua catatan dari Google Sheets (server lama) ke server baru. Cukup sekali.</div><button class="btn pri full" onclick="pindahData()">' + ic('download') + 'Pindahkan dari Google Sheets</button><div id="pdInfo" style="margin-top:10px"></div></div>' : '') +
+    '<div class="card"><h3>Backup & Ekspor</h3><div class="mut" style="margin-bottom:12px">' + (p.server === 'cloudflare' ? 'Data tersimpan di database Cloudflare. Backup mengunduh salinan lengkap (file .json) ke perangkat ini.' : 'Semua data tersimpan di Google Sheets milikmu. Backup membuat salinan spreadsheet di Google Drive.') + '</div>' +
+    '<div class="tgl"><button class="btn pri" onclick="backup()">' + ic('cloud') + (p.server === 'cloudflare' ? 'Unduh backup' : 'Backup ke Drive') + '</button><button class="btn" onclick="eksporExcel(true)">' + ic('download') + 'Semua data (Excel)</button>' + (p.spreadsheetUrl ? '<a class="btn" href="' + esc(p.spreadsheetUrl) + '" target="_blank" style="text-decoration:none">Buka Spreadsheet</a>' : '') + '</div><div id="bkInfo" style="margin-top:10px"></div></div>' +
     '<div class="card"><h3>Perangkat ini</h3><div class="mut" style="margin-bottom:12px">Kunci akses tersimpan di perangkat ini. Tekan tombol di bawah untuk mengunci aplikasi (misalnya kalau HP dipinjam orang).</div><button class="btn full" onclick="mintaKunci(false)">Kunci aplikasi di perangkat ini</button></div>' +
     '<div class="card"><h3>Bot Telegram</h3>' +
     '<div class="kv"><span>Token bot</span><b>' + (p.botToken ? '✅ Terisi' : '❌ Belum diisi') + '</b></div>' +
-    '<div class="kv"><span>Pengecekan otomatis</span><b>' + (p.botAktif ? '✅ Tiap 1 menit' : '❌ Belum aktif') + '</b></div>' +
+    '<div class="kv"><span>' + (p.server === 'cloudflare' ? 'Sambungan' : 'Pengecekan otomatis') + '</span><b>' + (p.botAktif ? (p.server === 'cloudflare' ? '✅ Langsung' : '✅ Tiap 1 menit') : '❌ Belum aktif') + '</b></div>' +
     '<div class="kv"><span>Akun Telegram</span><b>' + (p.botTerhubung ? '✅ Terhubung' : '❌ Belum /start') + '</b></div>' +
     (p.botUsername ? '<div class="kv"><span>Bot</span><a href="https://t.me/' + esc(p.botUsername) + '" target="_blank"><b>@' + esc(p.botUsername) + '</b></a></div>' : '') +
-    '<div class="note" style="margin-top:10px">Contoh chat: <span class="code">keluar 25rb makan bakso</span> <span class="code">masuk 3jt gaji</span> <span class="code">saldo</span> <span class="code">rekap</span> <span class="code">hapus</span>. Ketik <span class="code">bantuan</span> di bot untuk daftar lengkap. Bot membalas dalam ±1 menit.</div></div>');
+    '<div class="note" style="margin-top:10px">Contoh chat: <span class="code">keluar 25rb makan bakso</span> <span class="code">masuk 3jt gaji</span> <span class="code">saldo</span> <span class="code">rekap</span> <span class="code">hapus</span>. Ketik <span class="code">bantuan</span> di bot untuk daftar lengkap. ' + (p.server === 'cloudflare' ? 'Bot langsung membalas.' : 'Bot membalas dalam ±1 menit.') + '</div>' +
+    (p.server === 'cloudflare' && p.botToken ? '<button class="btn full" style="margin-top:12px" onclick="sambungBot()">' + (p.botAktif ? 'Sambungkan ulang bot' : 'Sambungkan bot') + '</button>' : '') + '</div>');
 }
 async function simpanSaldoAwal() { await act('setSaldoAwal', { SaldoAwal: parseNum(document.getElementById('sAwal').value) }, 'Saldo awal disimpan'); }
 async function gantiTema(t) { S.pengaturan.tema = t; render(); try { await call('setTema', { tema: t }); } catch (e) { } }
 async function backup() {
   document.getElementById('bkInfo').innerHTML = '<span class="mut">Membuat backup…</span>';
-  try { const d = await call('backup'); S = d; document.getElementById('bkInfo').innerHTML = '✅ Backup dibuat: <a href="' + esc(d.backupUrl) + '" target="_blank">buka salinan</a>'; }
+  try {
+    const d = await call('backup'); const bk = d.backup; delete d.backup; S = d;
+    if (bk) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(bk, null, 1)], { type: 'application/json' })); a.download = 'backup-keuangan-' + S.hariIni + '.json'; document.body.appendChild(a); a.click(); a.remove(); document.getElementById('bkInfo').innerHTML = '✅ File backup diunduh (' + bk.transaksi.length + ' transaksi)'; }
+    else document.getElementById('bkInfo').innerHTML = '✅ Backup dibuat: <a href="' + esc(d.backupUrl) + '" target="_blank">buka salinan</a>';
+  }
   catch (e) { document.getElementById('bkInfo').innerHTML = '<span class="neg">❌ ' + esc(e.message || e) + '</span>'; }
+}
+
+async function sambungBot() {
+  try { S = await call('aktifkanBot'); render(); toast('✅ Bot tersambung, coba kirim "saldo"'); } catch (e) { toast('❌ ' + (e.message || e)); }
+}
+async function pindahData() {
+  const info = document.getElementById('pdInfo'); const tulis = h => { if (info) info.innerHTML = h; };
+  tulis('<span class="mut">Mengambil data dari Google Sheets…</span>');
+  try {
+    const r = await fetch(API_LAMA, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: KEY, action: 'getAll', p: {} }) }).then(x => x.json());
+    if (!r.ok) throw new Error('Server lama: ' + r.error);
+    tulis('<span class="mut">Menyimpan ' + r.data.transaksi.length + ' transaksi ke server baru…</span>');
+    S = await call('impor', r.data); render();
+    toast('✅ ' + S.transaksi.length + ' transaksi dipindahkan');
+  } catch (e) { tulis('<span class="neg">❌ ' + esc(e.message || e) + '</span>'); }
 }
 
 /* ================= FORM TRANSAKSI ================= */
