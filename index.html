@@ -668,6 +668,43 @@ html[data-theme="terang"] .tf-keys button{background:var(--card);box-shadow:var(
 .tf-save.mati{opacity:.45}
 @media (max-height:700px){.tf-keys button{height:48px}.tf-amt b{font-size:44px}.tf{gap:10px}}
 @media (prefers-reduced-motion:reduce){.tf-seg::before,.swap>*,.tf-glow,.tf-amt b,.tf-save{transition:none;animation:none}}
+
+/* ---------- transisi halus ---------- */
+#page{will-change:transform,opacity}
+#page.a-naik>*,#page.a-kanan>*,#page.a-kiri>*{animation:none}
+#page.a-naik{animation:pgMasuk .42s cubic-bezier(.22,1,.36,1) both}
+#page.a-kanan{animation:pgDariKanan .36s cubic-bezier(.22,1,.36,1) both}
+#page.a-kiri{animation:pgDariKiri .36s cubic-bezier(.22,1,.36,1) both}
+#page.a-ganti{animation:pgGanti .24s ease-out both}
+@keyframes pgMasuk{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pgDariKanan{from{opacity:0;transform:translate3d(22px,0,0)}to{opacity:1;transform:none}}
+@keyframes pgDariKiri{from{opacity:0;transform:translate3d(-22px,0,0)}to{opacity:1;transform:none}}
+@keyframes pgGanti{from{opacity:.55}to{opacity:1}}
+.ov.show{animation:ovMasuk .28s ease both}
+.ov.tutup{animation:ovKeluar .24s ease both;pointer-events:none}
+.sheet{animation:shNaik .38s cubic-bezier(.22,1,.36,1) both}
+.sheet.full{animation:shNaik .42s cubic-bezier(.22,1,.36,1) both}
+.sheet.ganti{animation:shGanti .25s ease both}
+.ov.tutup .sheet{animation:shTurun .24s cubic-bezier(.4,0,.8,.6) both}
+@keyframes ovMasuk{from{background-color:rgba(0,0,0,0)}}
+@keyframes ovKeluar{to{background-color:rgba(0,0,0,0)}}
+@keyframes shNaik{from{transform:translate3d(0,100%,0)}to{transform:none}}
+@keyframes shTurun{from{transform:none}to{transform:translate3d(0,100%,0)}}
+@keyframes shGanti{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (min-width:700px){@keyframes shNaik{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}@keyframes shTurun{to{opacity:0;transform:translateY(16px) scale(.98)}}}
+.nav button{transition:color .25s ease}
+.nav button::after{background:currentColor;transform:scale(0);opacity:0;transition:transform .35s cubic-bezier(.3,1.5,.5,1),opacity .2s}
+.nav button.on::after{transform:scale(1);opacity:1}
+#nav button.pop svg{animation:navPop .45s cubic-bezier(.3,1.4,.5,1)}
+@keyframes navPop{0%{transform:scale(.82)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+.nav .fab{transition:transform .2s cubic-bezier(.3,1.4,.5,1),box-shadow .2s}
+.nav .fab:active{transform:scale(.9)}
+.tx,.n-qa .q,.n-bento>button,.n-tiles button,.n-strip button,.menu .mi,.tbk,.banner,.wc-lbl button,.n-mini,.n-btn,.ib{transition:transform .16s ease,background-color .2s,opacity .2s}
+.tx:active,.menu .mi:active{transform:scale(.985)}
+.n-qa button:active .q,.n-bento>button:active,.n-tiles button:active,.n-strip button:active,.tbk:active,.banner:active,.n-mini:active,.n-btn:active,.ib:active{transform:scale(.95)}
+.toast{transition:opacity .3s ease,transform .4s cubic-bezier(.3,1.4,.5,1)}
+html{scroll-behavior:auto}
+@media (prefers-reduced-motion:reduce){#page,.ov,.sheet,.nav button::after,#nav button.pop svg{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -956,6 +993,7 @@ function chart(id, cfg) {
   const el = document.getElementById(id); if (!el || !window.Chart) return;
   Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
   Chart.defaults.color = css('--muted');
+  cfg.options = Object.assign({ animation: { duration: 650, easing: 'easeOutQuart' } }, cfg.options || {});
   CH[id] = new Chart(el, cfg);
 }
 
@@ -980,10 +1018,11 @@ function go(p, back, dariRiwayat) {
 }
 function animasi(k) {
   const pg = document.getElementById('page');
-  pg.classList.remove('a-naik', 'a-kanan', 'a-kiri');
-  [...pg.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8)));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  pg.classList.remove('a-naik', 'a-kanan', 'a-kiri', 'a-ganti');
   void pg.offsetWidth; pg.classList.add('a-' + k);
-  clearTimeout(animasi.t); animasi.t = setTimeout(() => pg.classList.remove('a-' + k), 1400);
+  clearTimeout(animasi.t); animasi.t = setTimeout(() => pg.classList.remove('a-' + k), 600);
+  if (k === 'ganti') return;
   const nb = document.querySelector('#nav button.on'); if (nb) { nb.classList.remove('pop'); void nb.offsetWidth; nb.classList.add('pop'); }
 }
 function render() {
@@ -998,6 +1037,7 @@ function render() {
   document.querySelector('#nav .fab').innerHTML = ic('plus'); document.getElementById('nav').style.display = '';
   ({ beranda: pBeranda, analitik: pAnalitik, riwayat: pRiwayat, lainnya: pLainnya, kategori: pKategori, anggaran: pAnggaran, tabungan: pTabungan, laporan: pLaporan, pengaturan: pPengaturan, notifikasi: pNotifikasi, sampah: pSampah })[PAGE]();
   if (ANIM) { animasi(ANIM); ANIM = null; }
+  else { const ae = document.activeElement; if (!(ae && ae.id === 'q')) animasi('ganti'); }
 }
 const $p = h => document.getElementById('page').innerHTML = h;
 
@@ -1575,12 +1615,17 @@ function kunciLayar(on) {
   else if (!on && b.classList.contains('kunci')) { b.classList.remove('kunci'); b.style.top = ''; window.scrollTo(0, KUNCI_Y); }
 }
 function sheet(h) {
-  const sh = document.getElementById('sheet'); sh.className = 'sheet'; sh.innerHTML = '<div class="grab"></div>' + h; document.getElementById('ov').classList.add('show'); kunciLayar(true);
+  const sh = document.getElementById('sheet'), ov = document.getElementById('ov');
+  clearTimeout(closeSheet.t); const sudah = ov.classList.contains('show') && !ov.classList.contains('tutup');
+  sh.className = 'sheet' + (sudah ? ' ganti' : ''); sh.innerHTML = '<div class="grab"></div>' + h; ov.classList.remove('tutup'); ov.classList.add('show'); kunciLayar(true);
   const st = history.state || {}; if (!st.sheet) { try { history.pushState({ hal: PAGE, d: (st.d || 0), sheet: 1 }, ''); } catch (e) { } }
 }
 function closeSheet(dariRiwayat) {
   const ov = document.getElementById('ov'), buka = ov.classList.contains('show');
-  ov.classList.remove('show'); kunciLayar(false);
+  if (buka && !ov.classList.contains('tutup')) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ov.classList.remove('show'); kunciLayar(false); }
+    else { ov.classList.add('tutup'); clearTimeout(closeSheet.t); closeSheet.t = setTimeout(() => { ov.classList.remove('show', 'tutup'); kunciLayar(false); }, 240); }
+  }
   if (buka && !dariRiwayat && history.state && history.state.sheet) { ABAIKAN++; history.back(); }
 }
 document.getElementById('ov').addEventListener('touchmove', e => { if (!e.target.closest('#sheet')) e.preventDefault(); }, { passive: false });
