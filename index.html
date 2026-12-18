@@ -305,6 +305,20 @@ body.kunci{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:0 12px;margin-bottom:12px;color:var(--muted)}
 .search input{border:0;background:none;outline:none;padding:12px 0;flex:1;color:var(--ink)}
 .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.kat-list{padding:4px 14px;overflow:hidden}
+.kat-row{display:flex;align-items:flex-start;gap:12px;width:100%;min-width:0;padding:13px 0;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left;font:inherit;cursor:pointer}
+.kat-row:last-child{border-bottom:0}
+.kat-row .av{flex:none}
+.kat-m{flex:1;min-width:0}
+.kat-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kat-top b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kat-n{flex:none;font-size:11.5px;font-weight:700;color:var(--muted);background:var(--card2);padding:3px 9px;border-radius:99px}
+.kat-kk{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.kat-kk i{font-style:normal;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kat-kk i.lagi{color:var(--muted);background:var(--card2)}
+.kat-kk .mut{font-size:12px}
+.kat-ch{flex:none;color:var(--muted);margin-top:10px;display:inline-flex}
+.kat-ch svg{width:16px;height:16px}
 .dt-hd{display:flex;align-items:center;gap:14px;margin:4px 0 16px}
 .dt-hd span{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
 .dt-hd b{display:block;font-family:var(--disp);font-size:28px;font-weight:800;letter-spacing:-.5px;margin-top:2px}
@@ -1446,7 +1460,11 @@ function pKategori() {
   const col = j => '<div class="sec"><h2>' + j + '</h2><button class="link" onclick="formKat(null,\'' + j + '\')">' + ic('plus') + ' Tambah</button></div><div class="card" style="padding:4px 16px">' +
     (S.kategori.filter(k => k.Jenis === j).map(k => {
       const n = S.transaksi.filter(t => t.Jenis === j && t.Kategori === k.Nama).length;
-      return '<button class="tx" onclick="formKat(\'' + k.ID + '\')">' + avKat(k.Nama) + '<div class="m"><div class="t">' + esc(k.Nama) + '</div><div class="s">' + (esc(k.KataKunci) || 'tanpa kata kunci') + '</div></div><div class="n"><b>' + n + '</b><span>transaksi</span></div></button>';
+      const kk = String(k.KataKunci || '').split(',').map(x => x.trim()).filter(Boolean), w = katWarna(k.Nama), MAKS = 6;
+      return '<button class="kat-row" onclick="formKat(\'' + k.ID + '\')">' + avKat(k.Nama) +
+        '<div class="kat-m"><div class="kat-top"><b>' + esc(k.Nama) + '</b><span class="kat-n">' + n + ' transaksi</span></div>' +
+        '<div class="kat-kk">' + (kk.length ? kk.slice(0, MAKS).map(x => '<i style="color:' + w + ';background:' + w + '1A">' + esc(x) + '</i>').join('') + (kk.length > MAKS ? '<i class="lagi">+' + (kk.length - MAKS) + '</i>' : '') : '<span class="mut">Belum ada kata kunci</span>') + '</div></div>' +
+        '<span class="kat-ch">' + ic('right') + '</span></button>';
     }).join('') || '<div class="empty">Belum ada kategori</div>') + '</div>';
   $p(hdrBack('Kategori') + col('Pengeluaran') + col('Pemasukan') +
     '<div class="note"><b>Kata kunci</b> membantu bot menebak kategori. Contoh: Makanan punya kata kunci <span class="code">bakso</span>, jadi chat <span class="code">keluar 15rb bakso</span> otomatis masuk Makanan.</div>');
