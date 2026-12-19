@@ -1693,8 +1693,8 @@ function pPengaturan() {
     '<div class="card"><h3>Tampilan</h3><div class="split"><div style="display:flex;align-items:center;gap:10px"><div class="av">' + ic('moon') + '</div><div><b>Dark mode</b><div class="mut">Nyaman dipakai malam hari</div></div></div>' +
     '<div class="tabs sm" style="margin:0;width:170px"><button class="' + (p.tema !== 'gelap' ? 'on' : '') + '" onclick="gantiTema(\'terang\')">Terang</button><button class="' + (p.tema === 'gelap' ? 'on' : '') + '" onclick="gantiTema(\'gelap\')">Gelap</button></div></div></div>' +
     (p.server === 'cloudflare' && !S.transaksi.length ? '<div class="card"><h3>Pindahkan Data Lama</h3><div class="mut" style="margin-bottom:12px">Ambil semua catatan dari Google Sheets (server lama) ke server baru. Cukup sekali.</div><button class="btn pri full" onclick="pindahData()">' + ic('download') + 'Pindahkan dari Google Sheets</button><div id="pdInfo" style="margin-top:10px"></div></div>' : '') +
-    '<div class="card"><h3>Backup & Ekspor</h3><div class="mut" style="margin-bottom:12px">' + (p.server === 'cloudflare' ? 'Data tersimpan di database Cloudflare. Backup mengunduh salinan lengkap (file .json) ke perangkat ini.' : 'Semua data tersimpan di Google Sheets milikmu. Backup membuat salinan spreadsheet di Google Drive.') + '</div>' +
-    '<div class="tgl"><button class="btn pri" onclick="backup()">' + ic('cloud') + (p.server === 'cloudflare' ? 'Unduh backup' : 'Backup ke Drive') + '</button><button class="btn" onclick="eksporExcel(true)">' + ic('download') + 'Semua data (Excel)</button>' + (p.spreadsheetUrl ? '<a class="btn" href="' + esc(p.spreadsheetUrl) + '" target="_blank" style="text-decoration:none">Buka Spreadsheet</a>' : '') + '</div><div id="bkInfo" style="margin-top:10px"></div></div>' +
+    '<div class="card"><h3>Backup & Ekspor</h3><div class="mut" style="margin-bottom:12px">' + (p.server === 'cloudflare' ? 'Data tersimpan di database Cloudflare. Backup mengunduh salinan lengkap (file .json) ke perangkat ini. File itu bisa dipulihkan lagi lewat tombol Pulihkan dari file.' : 'Semua data tersimpan di Google Sheets milikmu. Backup membuat salinan spreadsheet di Google Drive.') + '</div>' +
+    '<div class="tgl"><button class="btn pri" onclick="backup()">' + ic('cloud') + (p.server === 'cloudflare' ? 'Unduh backup' : 'Backup ke Drive') + '</button><button class="btn" onclick="eksporExcel(true)">' + ic('download') + 'Semua data (Excel)</button>' + (p.server === 'cloudflare' ? '<button class="btn" onclick="pilihPulihkan()">' + ic('cloud') + 'Pulihkan dari file</button>' : '') + (p.spreadsheetUrl ? '<a class="btn" href="' + esc(p.spreadsheetUrl) + '" target="_blank" style="text-decoration:none">Buka Spreadsheet</a>' : '') + '</div><div id="bkInfo" style="margin-top:10px"></div></div>' +
     '<div class="card"><h3>Perangkat ini</h3><div class="mut" style="margin-bottom:12px">Kunci akses tersimpan di perangkat ini. Tekan tombol di bawah untuk mengunci aplikasi (misalnya kalau HP dipinjam orang).</div><button class="btn full" onclick="mintaKunci(false)">Kunci aplikasi di perangkat ini</button></div>' +
     '<div class="card"><h3>Bot Telegram</h3>' +
     '<div class="kv"><span>Token bot</span><b>' + (p.botToken ? '✅ Terisi' : '❌ Belum diisi') + '</b></div>' +
@@ -1710,12 +1710,47 @@ async function backup() {
   document.getElementById('bkInfo').innerHTML = '<span class="mut">Membuat backup…</span>';
   try {
     const d = await call('backup'); const bk = d.backup; delete d.backup; S = d;
-    if (bk) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(bk, null, 1)], { type: 'application/json' })); a.download = 'backup-dompetku-' + S.hariIni + '.json'; document.body.appendChild(a); a.click(); a.remove(); document.getElementById('bkInfo').innerHTML = '✅ File backup diunduh (' + bk.transaksi.length + ' transaksi)'; }
+    if (bk) { unduhJSON(bk, 'backup-dompetku-' + S.hariIni + '.json'); document.getElementById('bkInfo').innerHTML = '✅ File backup diunduh (' + bk.transaksi.length + ' transaksi)'; }
     else document.getElementById('bkInfo').innerHTML = '✅ Backup dibuat: <a href="' + esc(d.backupUrl) + '" target="_blank">buka salinan</a>';
   }
   catch (e) { document.getElementById('bkInfo').innerHTML = '<span class="neg">❌ ' + esc(e.message || e) + '</span>'; }
 }
 
+function unduhJSON(obj, nama) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }));
+  a.download = nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+let DATA_PULIH = null;
+function pilihPulihkan() {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
+  i.onchange = async () => {
+    const f = i.files && i.files[0]; if (!f) return;
+    let d; try { d = JSON.parse(await f.text()); } catch (e) { return toast('❌ File ini bukan file backup yang valid'); }
+    if (!d || !Array.isArray(d.transaksi) || !Array.isArray(d.kategori) || !d.kategori.length) return toast('❌ File ini bukan backup DompetKu');
+    DATA_PULIH = d; konfirmasiPulih(d, f.name);
+  };
+  i.click();
+}
+function konfirmasiPulih(d, nama) {
+  const kapan = d.dibuat ? (function () { const x = new Date(d.dibuat); return isNaN(x) ? '-' : x.getDate() + ' ' + BLN[x.getMonth()] + ' ' + x.getFullYear() + ', ' + String(x.getHours()).padStart(2, '0') + '.' + String(x.getMinutes()).padStart(2, '0'); })() : '-';
+  const kv = (l, v) => '<div class="kv"><span>' + l + '</span><b>' + v + '</b></div>';
+  sheet('<div class="peringatan"><div class="big">♻️</div><h2>Pulihkan data dari backup?</h2>' +
+    '<p class="mut">Semua data yang ada sekarang akan <b style="color:var(--ink)">diganti</b> dengan isi file ini. Sebelum diganti, backup data sekarang otomatis diunduh dulu supaya aman.</p></div>' +
+    '<div class="dt-box" style="margin:6px 0 4px">' + kv('File', esc(nama)) + kv('Dibuat', kapan) +
+    kv('Transaksi', d.transaksi.length + ' <span class="mut">(sekarang ' + S.transaksi.filter(t => !t._antre).length + ')</span>') +
+    kv('Kategori', d.kategori.length) + kv('Anggaran', (d.anggaran || []).length) + kv('Target tabungan', (d.tabungan || []).length) + '</div>' +
+    '<div class="act"><button class="btn" onclick="closeSheet()">Batal</button><button class="btn pri" onclick="jalankanPulih()">Ya, pulihkan</button></div>');
+}
+async function jalankanPulih() {
+  const d = DATA_PULIH; if (!d) return; closeSheet();
+  try {
+    const sk = await call('backup');
+    if (sk && sk.backup) unduhJSON(sk.backup, 'backup-dompetku-sebelum-pulih-' + S.hariIni + '.json');
+    S = await call('impor', Object.assign({}, d, { timpa: true }));
+    DATA_PULIH = null; render();
+    toast('✅ Data dipulihkan: ' + S.transaksi.filter(t => !t._antre).length + ' transaksi');
+  } catch (e) { toast('❌ Gagal memulihkan: ' + (e.message || e)); }
+}
 async function sambungBot() {
   try { S = await call('aktifkanBot'); render(); toast('✅ Bot tersambung, coba kirim "saldo"'); } catch (e) { toast('❌ ' + (e.message || e)); }
 }
@@ -1898,7 +1933,8 @@ async function segarkan() {
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
   SEGAR = true;
   try {
-    const d = await call('getAll', {}, true);
+    const d = await call('getAll', S.versi ? { versi: S.versi } : {}, true);
+    if (d && d.tetap) { if (d.hariIni && d.hariIni !== S.hariIni) { S.hariIni = d.hariIni; const y = window.scrollY; render(); window.scrollTo(0, y); } return; }
     if (document.getElementById('ov').classList.contains('show')) return;
     const baru = d.transaksi.filter(t => !S.transaksi.some(x => x.ID === t.ID)).length;
     if (JSON.stringify(d) !== JSON.stringify(S)) {
@@ -1978,7 +2014,10 @@ else {
   const lama = bacaCache();
   if (lama) { S = lama; try { render(); } catch (e) { S = null; } }
   muat(true);
-  call('getAll', null, true).then(d => { S = d; render(); muat(false); kirimAntre(); }).catch(e => {
+  call('getAll', lama && lama.versi ? { versi: lama.versi } : null, true).then(d => {
+    if (d && d.tetap) { if (S) { S.hariIni = d.hariIni || S.hariIni; render(); } muat(false); kirimAntre(); return; }
+    S = d; render(); muat(false); kirimAntre();
+  }).catch(e => {
     muat(false);
     if (/Kunci/.test(e.message)) return;
     if (S && galatJaringan(e)) { S.hariIni = hariLokal(); render(); pitaOffline(); return; }
