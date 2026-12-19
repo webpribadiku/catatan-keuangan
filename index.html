@@ -305,6 +305,11 @@ body.kunci{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:0 12px;margin-bottom:12px;color:var(--muted)}
 .search input{border:0;background:none;outline:none;padding:12px 0;flex:1;color:var(--ink)}
 .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.tag-antre{display:inline-flex;margin-left:6px;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;color:#FFB86B;background:rgba(255,162,76,.16)}
+.pita-off{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:60;transform:translate(-50%,-140%);display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:color-mix(in srgb,var(--navbg) 92%,transparent);border:1px solid var(--glassLine);color:var(--ink);font-size:12.5px;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:transform .35s cubic-bezier(.2,.8,.2,1);white-space:nowrap;cursor:pointer}
+.pita-off.show{transform:translate(-50%,0)}
+.pita-off i{width:8px;height:8px;border-radius:50%;background:#FF5FA2;box-shadow:0 0 0 4px rgba(255,95,162,.2)}
+.pita-off i.up{background:#FFA24C;box-shadow:0 0 0 4px rgba(255,162,76,.2)}
 .kat-list{padding:4px 14px;overflow:hidden}
 .kat-row{display:flex;align-items:flex-start;gap:12px;width:100%;min-width:0;padding:13px 0;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left;font:inherit;cursor:pointer}
 .kat-row:last-child{border-bottom:0}
@@ -875,6 +880,50 @@ const KUNCI_CACHE = 'dataTerakhir';
 function simpanCache(d) { try { localStorage.setItem(KUNCI_CACHE, JSON.stringify(d)); } catch (e) { } }
 function bacaCache() { try { const v = localStorage.getItem(KUNCI_CACHE); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function hapusCache() { try { localStorage.removeItem(KUNCI_CACHE); } catch (e) { } }
+/* ---------- antrean offline ---------- */
+const KUNCI_ANTRE = 'antreanOffline';
+let KIRIM_JALAN = false;
+function bacaAntre() { try { const v = JSON.parse(localStorage.getItem(KUNCI_ANTRE) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function simpanAntre(a) { try { localStorage.setItem(KUNCI_ANTRE, JSON.stringify(a)); } catch (e) { } }
+const galatJaringan = e => !navigator.onLine || e instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network/i.test((e && e.message) || '');
+const idLokal = () => 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function hariLokal() { const d = new Date(Date.now() + 7 * 3600e3); return d.toISOString().slice(0, 10); }
+function terapkanAntre(d) {
+  const a = bacaAntre(); if (!d || !d.transaksi) return d;
+  d.transaksi = d.transaksi.filter(t => !t._antre);
+  if (!a.length) return d;
+  const ids = new Set(a.map(x => x.ID));
+  d.transaksi = d.transaksi.filter(t => !ids.has(t.ID)).concat(a.map(x => Object.assign({}, x, { _antre: true })));
+  return d;
+}
+function masukAntre(p) {
+  const a = bacaAntre().filter(x => x.ID !== p.ID); a.push(p); simpanAntre(a);
+  terapkanAntre(S); render(); pitaOffline();
+}
+async function kirimAntre() {
+  if (KIRIM_JALAN || !KEY) return; let a = bacaAntre(); if (!a.length || !navigator.onLine) { pitaOffline(); return; }
+  KIRIM_JALAN = true; let n = 0, gagal = 0;
+  try {
+    for (const p of a) {
+      const q = Object.assign({}, p); delete q._antre;
+      try { S = await call('saveTransaksi', q, true); n++; simpanAntre(bacaAntre().filter(x => x.ID !== p.ID)); }
+      catch (e) { if (galatJaringan(e)) break; gagal++; simpanAntre(bacaAntre().filter(x => x.ID !== p.ID)); toast('❌ 1 transaksi offline ditolak: ' + (e.message || e)); }
+    }
+  } finally { KIRIM_JALAN = false; }
+  if (n || gagal) { terapkanAntre(S); const y = window.scrollY; render(); window.scrollTo(0, y); }
+  if (n) toast('✅ ' + n + ' transaksi offline sudah terkirim');
+  pitaOffline();
+}
+function pitaOffline() {
+  let el = document.getElementById('pitaOff'); const n = bacaAntre().length, off = !navigator.onLine;
+  if (!off && !n) { if (el) el.classList.remove('show'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'pitaOff'; el.className = 'pita-off'; el.setAttribute('role', 'status'); el.onclick = () => kirimAntre(); document.body.appendChild(el); }
+  el.innerHTML = off ? '<i></i>Offline' + (n ? ' · ' + n + ' menunggu dikirim' : ' · catatan tetap bisa disimpan') : '<i class="up"></i>' + n + ' transaksi menunggu dikirim · ketuk untuk kirim';
+  requestAnimationFrame(() => el.classList.add('show'));
+}
+window.addEventListener('online', () => { pitaOffline(); kirimAntre(); });
+window.addEventListener('offline', pitaOffline);
+setInterval(() => { if (bacaAntre().length) kirimAntre(); }, 20000);
 function call(action, p, diam) {
   const ld = document.getElementById('load'); if (!diam) ld.style.width = '70%';
   const adaLayar = !!S && !diam; if (adaLayar) spin(true, action === 'getAll' ? 'Memuat data…' : 'Menyimpan…');
@@ -1095,7 +1144,7 @@ function chart(id, cfg) {
 function txRow(t, tanpaTgl) {
   const masuk = t.Jenis === 'Pemasukan';
   return '<button class="tx" onclick="detailTrx(\'' + t.ID + '\')">' + avKat(t.Kategori) +
-    '<div class="m"><div class="t">' + esc(t.Keterangan || t.Kategori) + '</div><div class="s">' + esc(t.Kategori) + (t.Via === 'Telegram' ? '<span class="tag-bot">BOT</span>' : '') + '</div></div>' +
+    '<div class="m"><div class="t">' + esc(t.Keterangan || t.Kategori) + '</div><div class="s">' + esc(t.Kategori) + (t.Via === 'Telegram' ? '<span class="tag-bot">BOT</span>' : '') + (t._antre ? '<span class="tag-antre">⏳ belum terkirim</span>' : '') + '</div></div>' +
     '<div class="n"><b class="' + (masuk ? 'inc' : 'exp') + '">' + (masuk ? '+' : '-') + rp(t.Nominal) + '</b><span>' + (tanpaTgl ? esc(t.Metode || t.Sumber || '') : tglPendek(t.Tanggal)) + '</span></div></button>';
 }
 function detailTrx(id) {
@@ -1112,9 +1161,13 @@ function detailTrx(id) {
     baris('Tanggal', HARI_PJG[d.getDay()] + ', ' + d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear()) +
     baris(diubah ? 'Dicatat pada' : 'Jam', diubah ? (function () { const x = new Date(t.Dibuat); return x.getDate() + ' ' + BLN[x.getMonth()] + ', ' + jam; })() : jam) +
     baris(masuk ? 'Sumber' : 'Metode', esc(masuk ? (t.Sumber || '') : (t.Metode || '')) || '<span class="mut">-</span>') +
-    baris('Dicatat lewat', t.Via === 'Telegram' ? '🤖 Bot Telegram' : '📱 Aplikasi') + '</div>' +
-    '<div class="act"><button class="btn" style="color:var(--out)" onclick="hapus(\'deleteTransaksi\',\'' + t.ID + '\',\'transaksi ini\')">' + ic('trash') + 'Hapus</button>' +
+    baris('Dicatat lewat', t.Via === 'Telegram' ? '🤖 Bot Telegram' : '📱 Aplikasi') + (t._antre ? baris('Status', '⏳ Menunggu dikirim (offline)') : '') + '</div>' +
+    '<div class="act"><button class="btn" style="color:var(--out)" onclick="' + (t._antre ? 'hapusAntre(\'' + t.ID + '\')' : 'hapus(\'deleteTransaksi\',\'' + t.ID + '\',\'transaksi ini\')') + '">' + ic('trash') + 'Hapus</button>' +
     '<button class="btn pri" onclick="editDariDetail(\'' + t.ID + '\')">' + ic('edit') + 'Edit</button></div>');
+}
+function hapusAntre(id) {
+  simpanAntre(bacaAntre().filter(x => x.ID !== id)); S.transaksi = S.transaksi.filter(t => t.ID !== id);
+  closeSheet(); render(); pitaOffline(); toast('🗑️ Catatan offline dihapus');
 }
 function editDariDetail(id) { closeSheet(); setTimeout(() => formTrx(id), 260); }
 const hdrBack = (judul, kanan) => '<div class="hdr center"><button class="ib l" onclick="go(\'' + ui.back + '\')">' + ic('left') + '</button><h1>' + judul + '</h1>' + (kanan ? '<div class="r">' + kanan + '</div>' : '') + '</div>';
@@ -1140,6 +1193,7 @@ function animasi(k) {
 }
 function render() {
   if (!S) return;
+  if (bacaAntre().length || S.transaksi.some(t => t._antre)) terapkanAntre(S);
   if (!MIGR) { MIGR = true; try { if (!localStorage.getItem('temaV5')) { localStorage.setItem('temaV5', '1'); if (S.pengaturan.tema !== 'gelap') { S.pengaturan.tema = 'gelap'; call('setTema', { tema: 'gelap' }, true).catch(() => { }); } } } catch (e) { } }
   document.documentElement.setAttribute('data-theme', S.pengaturan.tema);
   document.querySelectorAll('#nav button[data-p]').forEach(b => {
@@ -1749,8 +1803,16 @@ function formTrx(id, jenisAwal, kunci) {
     const n = Number(st.nom || 0); if (!n) return toast('Isi nominalnya dulu');
     const p = Object.assign({}, t || {}, { Jenis: st.jenis, Nominal: n, Tanggal: st.tg || S.hariIni, Kategori: st.kat, Metode: keluar() ? st.met : '', Sumber: keluar() ? '' : (st.sum || 'Lainnya'), Keterangan: st.ket.trim() });
     const lbl = save.querySelector('span'); save.disabled = true; lbl.textContent = 'Menyimpan…';
+    if (!t) { p.ID = idLokal(); p.Dibuat = new Date().toISOString(); p.Via = 'Web'; }
+    delete p._antre;
     const sebelum = keluarTgl(p.Tanggal);
-    if (await act('saveTransaksi', p, t ? 'Transaksi diperbarui' : 'Transaksi tersimpan')) { closeSheet(); if (p.Jenis === 'Pengeluaran') { getarBatas(sebelum, keluarTgl(p.Tanggal)); setelahRiwayat(() => cekHarian(p.Tanggal)); } }
+    let ok = false, offline = false;
+    try { S = await call('saveTransaksi', p); simpanAntre(bacaAntre().filter(x => x.ID !== p.ID)); ok = true; toast(t ? 'Transaksi diperbarui' : 'Transaksi tersimpan'); render(); }
+    catch (e) {
+      if (galatJaringan(e)) { masukAntre(p); ok = offline = true; toast('📴 Offline — tersimpan di HP, dikirim otomatis saat online'); }
+      else toast('❌ ' + (e.message || e));
+    }
+    if (ok) { closeSheet(); if (p.Jenis === 'Pengeluaran') { getarBatas(sebelum, keluarTgl(p.Tanggal)); setelahRiwayat(() => cekHarian(p.Tanggal)); } }
     else { save.disabled = false; lbl.textContent = t ? 'Simpan perubahan' : 'Simpan'; }
   };
 }
@@ -1916,9 +1978,10 @@ else {
   const lama = bacaCache();
   if (lama) { S = lama; try { render(); } catch (e) { S = null; } }
   muat(true);
-  call('getAll', null, true).then(d => { S = d; render(); muat(false); }).catch(e => {
+  call('getAll', null, true).then(d => { S = d; render(); muat(false); kirimAntre(); }).catch(e => {
     muat(false);
     if (/Kunci/.test(e.message)) return;
+    if (S && galatJaringan(e)) { S.hariIni = hariLokal(); render(); pitaOffline(); return; }
     if (S) toast('⚠️ Gagal memuat data terbaru, menampilkan data terakhir');
     else $p('<div class="card empty" style="margin-top:30vh">❌ Gagal memuat data: ' + esc(e.message || e) + '<br><br><button class="btn" onclick="loadScr();location.reload()">Coba lagi</button></div>');
   });
