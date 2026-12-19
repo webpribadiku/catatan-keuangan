@@ -1,7 +1,7 @@
 {
-  "name": "Catatan Keuangan",
-  "short_name": "Keuangan",
-  "description": "Catatan keuangan pribadi",
+  "name": "DompetKu",
+  "short_name": "DompetKu",
+  "description": "DompetKu: catatan keuangan pribadi",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

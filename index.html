@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Catatan Keuangan</title>
+<title>DompetKu</title>
 <meta name="theme-color" content="#07070D">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Keuangan">
+<meta name="apple-mobile-web-app-title" content="DompetKu">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -888,7 +888,7 @@ function mintaKunci(salah) {
   S = null; KEY = ''; try { localStorage.removeItem('kunciKeuangan'); } catch (e) { } hapusCache(); muat(false);
   closeSheet(); document.getElementById('nav').style.display = 'none';
   $p('<div style="min-height:80vh;display:flex;flex-direction:column;justify-content:center">' +
-    '<div class="hero" style="text-align:center;padding:28px 22px"><div class="big" style="font-size:28px;white-space:normal">Catatan Keuangan</div><div style="opacity:.85;margin-top:8px">Masukkan kunci akses untuk membuka data keuanganmu.</div></div>' +
+    '<div class="hero" style="text-align:center;padding:28px 22px"><div class="big" style="font-size:28px;white-space:normal">DompetKu</div><div style="opacity:.85;margin-top:8px">Masukkan kunci akses untuk membuka data keuanganmu.</div></div>' +
     '<div class="card" style="margin-top:16px"><label class="f" style="margin-top:0">Kunci akses</label><input class="inp" id="kIn" type="password" autocomplete="current-password" placeholder="Tempel kunci APP_KEY">' +
     (salah ? '<div class="neg" style="margin-top:8px;font-size:13px">Kunci salah atau sudah diganti. Coba lagi.</div>' : '') +
     '<button class="btn pri full" style="margin-top:14px" id="kBtn">Buka</button><div class="mut" style="margin-top:10px">Kunci hanya disimpan di perangkat ini, jadi cukup dimasukkan sekali.</div></div></div>');
@@ -1606,7 +1606,7 @@ function eksporExcel(semua) {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(S.kategori.map(k => ({ Kategori: k.Nama, Jenis: k.Jenis, 'Kata Kunci': k.KataKunci }))), 'Kategori');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(S.anggaran.map(a => ({ Kategori: a.Kategori, 'Batas Bulanan': a.Batas }))), 'Anggaran');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(S.tabungan.map(t => ({ Target: t.Nama, Nominal: t.Target, Terkumpul: t.Terkumpul, Tenggat: t.Tenggat }))), 'Tabungan');
-    XLSX.writeFile(wb, 'Backup-Keuangan-' + S.hariIni + '.xlsx'); return toast('File Excel diunduh');
+    XLSX.writeFile(wb, 'Backup-DompetKu-' + S.hariIni + '.xlsx'); return toast('File Excel diunduh');
   }
   const d = dataLaporan();
   const ring = [['Laporan Keuangan'], [d.R.label], [], ['Total Pemasukan', d.masuk], ['Total Pengeluaran', d.keluar], ['Sisa Uang / Keuntungan', d.masuk - d.keluar], ['Jumlah Transaksi', d.trx.length], [], ['Pengeluaran per Kategori', 'Nominal', 'Persen']]
@@ -1656,7 +1656,7 @@ async function backup() {
   document.getElementById('bkInfo').innerHTML = '<span class="mut">Membuat backup…</span>';
   try {
     const d = await call('backup'); const bk = d.backup; delete d.backup; S = d;
-    if (bk) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(bk, null, 1)], { type: 'application/json' })); a.download = 'backup-keuangan-' + S.hariIni + '.json'; document.body.appendChild(a); a.click(); a.remove(); document.getElementById('bkInfo').innerHTML = '✅ File backup diunduh (' + bk.transaksi.length + ' transaksi)'; }
+    if (bk) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(bk, null, 1)], { type: 'application/json' })); a.download = 'backup-dompetku-' + S.hariIni + '.json'; document.body.appendChild(a); a.click(); a.remove(); document.getElementById('bkInfo').innerHTML = '✅ File backup diunduh (' + bk.transaksi.length + ' transaksi)'; }
     else document.getElementById('bkInfo').innerHTML = '✅ Backup dibuat: <a href="' + esc(d.backupUrl) + '" target="_blank">buka salinan</a>';
   }
   catch (e) { document.getElementById('bkInfo').innerHTML = '<span class="neg">❌ ' + esc(e.message || e) + '</span>'; }
