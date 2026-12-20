@@ -1838,12 +1838,13 @@ function notifAktif(p) { return pushBisa() && Notification.permission === 'grant
 function kartuNotif(p) {
   const aktif = notifAktif(p), ditolak = pushBisa() && Notification.permission === 'denied';
   const kv = (l, v) => '<div class="kv"><span>' + l + '</span><b>' + v + '</b></div>';
-  let isi = '<div class="card"><h3>Notifikasi Aplikasi</h3><div class="mut" style="margin-bottom:10px">Pengingat jam 21.00 kalau belum mencatat, peringatan lewat batas harian, anggaran hampir habis (80%) atau habis (100%), dan rekap bulanan tiap tanggal 1 langsung muncul di HP walaupun aplikasi ditutup.</div>';
+  let isi = '<div class="card"><h3>Notifikasi Aplikasi</h3><div class="mut" style="margin-bottom:10px">Pengingat jam 21.00 kalau belum mencatat, peringatan lewat batas harian, anggaran hampir habis (80%) atau habis (100%), ringkasan mingguan tiap Minggu jam 21.00, dan rekap bulanan tiap tanggal 1 langsung muncul di HP walaupun aplikasi ditutup.</div>';
   if (!pushBisa()) return isi + '<div class="mut">❌ Browser/HP ini belum mendukung notifikasi. Di iPhone, pasang aplikasi ke layar utama dulu (iOS 16.4+).</div></div>';
   isi += kv('Status di HP ini', aktif ? '✅ Aktif' : ditolak ? '⛔ Diblokir' : '❌ Belum aktif');
   isi += '<div class="kv"><span>Pengingat jam 21.00</span><b><button class="btn" style="padding:6px 12px;min-height:0" onclick="aturPengingat(' + (!p.pengingat) + ')">' + (p.pengingat ? '🔔 Nyala' : '🔕 Mati') + '</button></b></div>';
+  isi += '<div class="kv"><span>Ringkasan mingguan</span><b><button class="btn" style="padding:6px 12px;min-height:0" onclick="aturRingkasan(' + (!p.ringkasan) + ')">' + (p.ringkasan ? '🔔 Nyala' : '🔕 Mati') + '</button></b></div>';
   if (ditolak) isi += '<div class="mut" style="margin-top:10px">Izin notifikasi diblokir. Buka pengaturan situs di Chrome (ikon gembok/⋮ → Info situs → Notifikasi) lalu pilih Izinkan.</div>';
-  else if (aktif) isi += '<div class="tgl" style="margin-top:12px"><button class="btn" onclick="tesNotif()">' + ic('bell') + 'Kirim tes</button><button class="btn" onclick="matikanNotif()">Matikan di HP ini</button></div>';
+  else if (aktif) isi += '<div class="tgl" style="margin-top:12px"><button class="btn" onclick="tesNotif()">' + ic('bell') + 'Kirim tes</button><button class="btn" onclick="tesRingkasan()">📊 Coba ringkasan</button><button class="btn" onclick="matikanNotif()">Matikan di HP ini</button></div>';
   else isi += '<button class="btn pri full" style="margin-top:12px" onclick="nyalakanNotif()">' + ic('bell') + 'Nyalakan notifikasi</button>';
   return isi + '</div>';
 }
@@ -1871,6 +1872,8 @@ async function matikanNotif() {
   } catch (e) { toast('❌ ' + (e.message || e)); }
 }
 async function tesNotif() { try { await call('pushTes'); toast('📨 Tes terkirim, cek bar notifikasi'); } catch (e) { toast('❌ ' + (e.message || e)); } }
+async function aturRingkasan(nyala) { try { S = await call('setRingkasan', { nyala }); render(); toast(nyala ? '🔔 Ringkasan mingguan nyala' : '🔕 Ringkasan mingguan dimatikan'); } catch (e) { toast('❌ ' + (e.message || e)); } }
+async function tesRingkasan() { try { await call('tesRingkasan'); toast('📨 Ringkasan minggu ini terkirim, cek bar notifikasi'); } catch (e) { toast('❌ ' + (e.message || e)); } }
 async function aturPengingat(nyala) { try { S = await call('setPengingat', { nyala }); render(); toast(nyala ? '🔔 Pengingat jam 21.00 nyala' : '🔕 Pengingat jam 21.00 dimatikan'); } catch (e) { toast('❌ ' + (e.message || e)); } }
 
 async function sambungBot() {
@@ -2155,7 +2158,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   history.replaceState(null, '', location.pathname);
   const jalan = () => {
     if (q.has('tambah')) return formTrx();
-    if (buka === 'analitik') { const t = q.get('tgl') || ''; ui.anTab = 'keluar'; ui.anPer = t ? 'bulan' : 'hari'; ui.anTgl = /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : ''; ui.anKat = ''; return go('analitik'); }
+    if (buka === 'analitik') { const t = q.get('tgl') || ''; ui.anTab = 'keluar'; ui.anPer = ['hari', 'minggu', 'bulan', 'tahun'].includes(q.get('per')) ? q.get('per') : t ? 'bulan' : 'hari'; ui.anTgl = /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : ''; ui.anKat = ''; return go('analitik'); }
     if (buka === 'anggaran') return go('anggaran', 'lainnya');
   };
   const tunggu = setInterval(() => { if (S && document.getElementById('nav').style.display !== 'none') { clearInterval(tunggu); jalan(); } }, 300);
