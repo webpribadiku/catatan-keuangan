@@ -304,6 +304,17 @@ body.kunci{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .tglbox .inp{width:100%}
 .search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:0 12px;margin-bottom:12px;color:var(--muted)}
 .search input{border:0;background:none;outline:none;padding:12px 0;flex:1;color:var(--ink)}
+.gembok{position:fixed;inset:0;z-index:9999;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--ink)}
+.gembok.show{display:flex}
+.gembok img{width:84px;height:84px;border-radius:24px;box-shadow:0 10px 40px rgba(157,123,255,.25)}
+.gembok h2{margin:18px 0 4px;font-size:21px;font-weight:700}
+.gembok p{margin:0;color:var(--muted);font-size:14px;max-width:270px;line-height:1.45;min-height:40px}
+.gembok .sidik{margin-top:30px;width:76px;height:76px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+.gembok .sidik:active{transform:scale(.93)}
+.gembok .sidik svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.gembok .sidik.cek{animation:gkDenyut 1.2s ease-in-out infinite}
+@keyframes gkDenyut{50%{box-shadow:0 0 0 10px rgba(157,123,255,.18)}}
+.gembok .lupa{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));background:none;border:none;color:var(--muted);font-size:13px;text-decoration:underline;cursor:pointer}
 .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .tag-antre{display:inline-flex;margin-left:6px;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;color:#FFB86B;background:rgba(255,162,76,.16)}
 .pita-off{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:60;transform:translate(-50%,-140%);display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:color-mix(in srgb,var(--navbg) 92%,transparent);border:1px solid var(--glassLine);color:var(--ink);font-size:12.5px;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:transform .35s cubic-bezier(.2,.8,.2,1);white-space:nowrap;cursor:pointer}
@@ -773,6 +784,8 @@ html{scroll-behavior:auto}
 </style>
 </head>
 <body>
+<div class="gembok" id="gembok" aria-live="polite"><img src="icon-192.png" alt=""><h2>DompetKu terkunci</h2><p id="gkTeks">Pakai sidik jari atau kunci layar HP untuk membuka.</p><button class="sidik" id="gkTombol" onclick="bukaGembok()" aria-label="Buka dengan sidik jari"><svg viewBox="0 0 24 24"><path d="M6.5 5.5A8 8 0 0 1 20 11.5v1.5"/><path d="M4 9.5a8 8 0 0 0-.5 2.8V14"/><path d="M8 12a4 4 0 0 1 8 0v1.5a10 10 0 0 0 1 4.5"/><path d="M12 12v2a12 12 0 0 0 2 6.5"/><path d="M8 15.5a14 14 0 0 0 1.5 5"/><path d="M5.5 17.5c.4 1 .9 2 1.5 2.8"/></svg></button><button class="lupa" onclick="lupaGembok()">Tidak bisa membuka? Pakai kunci akses</button></div>
+<script>try{if(localStorage.getItem("kunciBio"))document.getElementById("gembok").classList.add("show")}catch(e){}</script>
 <div class="load" id="load"></div>
 <div class="app" id="page"></div>
 <div class="muat show" id="muat" role="status" aria-live="polite"><div class="kotak"><div class="ld-orb"><svg class="ld-svg" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="ldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9D7BFF"/><stop offset=".45" stop-color="#FF5FA2"/><stop offset=".75" stop-color="#FFA24C"/><stop offset="1" stop-color="#D7FF5A"/></linearGradient></defs><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="ldArc" cx="60" cy="60" r="54"/></svg><div class="ld-kilat"></div><img src="icon-192.png" alt=""></div><div class="ld-txt"><span id="ldTeks">Memuat</span><i></i><i></i><i></i></div></div></div>
@@ -1695,7 +1708,8 @@ function pPengaturan() {
     (p.server === 'cloudflare' && !S.transaksi.length ? '<div class="card"><h3>Pindahkan Data Lama</h3><div class="mut" style="margin-bottom:12px">Ambil semua catatan dari Google Sheets (server lama) ke server baru. Cukup sekali.</div><button class="btn pri full" onclick="pindahData()">' + ic('download') + 'Pindahkan dari Google Sheets</button><div id="pdInfo" style="margin-top:10px"></div></div>' : '') +
     '<div class="card"><h3>Backup & Ekspor</h3><div class="mut" style="margin-bottom:12px">' + (p.server === 'cloudflare' ? 'Data tersimpan di database Cloudflare. Backup mengunduh salinan lengkap (file .json) ke perangkat ini. File itu bisa dipulihkan lagi lewat tombol Pulihkan dari file.' : 'Semua data tersimpan di Google Sheets milikmu. Backup membuat salinan spreadsheet di Google Drive.') + '</div>' +
     '<div class="tgl"><button class="btn pri" onclick="backup()">' + ic('cloud') + (p.server === 'cloudflare' ? 'Unduh backup' : 'Backup ke Drive') + '</button><button class="btn" onclick="eksporExcel(true)">' + ic('download') + 'Semua data (Excel)</button>' + (p.server === 'cloudflare' ? '<button class="btn" onclick="pilihPulihkan()">' + ic('cloud') + 'Pulihkan dari file</button>' : '') + (p.spreadsheetUrl ? '<a class="btn" href="' + esc(p.spreadsheetUrl) + '" target="_blank" style="text-decoration:none">Buka Spreadsheet</a>' : '') + '</div><div id="bkInfo" style="margin-top:10px"></div></div>' +
-    '<div class="card"><h3>Perangkat ini</h3><div class="mut" style="margin-bottom:12px">Kunci akses tersimpan di perangkat ini. Tekan tombol di bawah untuk mengunci aplikasi (misalnya kalau HP dipinjam orang).</div><button class="btn full" onclick="mintaKunci(false)">Kunci aplikasi di perangkat ini</button></div>' +
+    kartuGembok() +
+    '<div class="card"><h3>Perangkat ini</h3><div class="mut" style="margin-bottom:12px">Kunci akses (APP_KEY) tersimpan di perangkat ini. Tombol di bawah menghapusnya, jadi aplikasi baru bisa dibuka lagi setelah kunci akses dimasukkan ulang.</div><button class="btn full" onclick="mintaKunci(false)">Keluar dari perangkat ini</button></div>' +
     (p.server === 'cloudflare' ? kartuNotif(p) : '') +
     '<div class="card"><h3>Bot Telegram</h3>' +
     '<div class="kv"><span>Token bot</span><b>' + (p.botToken ? '✅ Terisi' : '❌ Belum diisi') + '</b></div>' +
@@ -1752,6 +1766,72 @@ async function jalankanPulih() {
     toast('✅ Data dipulihkan: ' + S.transaksi.filter(t => !t._antre).length + ' transaksi');
   } catch (e) { toast('❌ Gagal memulihkan: ' + (e.message || e)); }
 }
+/* ---------- kunci aplikasi (sidik jari / kunci layar HP) ---------- */
+const BIO = 'kunciBio', BIO_JEDA = 'kunciBioJeda';
+const bioBisa = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+function bioAda() { try { return !!localStorage.getItem(BIO); } catch (e) { return false; } }
+function bioJeda() { try { const v = localStorage.getItem(BIO_JEDA); return v === null ? 60 : Number(v) || 0; } catch (e) { return 60; } }
+const b64uDari = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+let TERKUNCI = false, SEMBUNYI = 0, VERIF = false;
+function kartuGembok() {
+  let isi = '<div class="card"><h3>Kunci Aplikasi</h3><div class="mut" style="margin-bottom:10px">Minta sidik jari, wajah, atau PIN/pola HP setiap aplikasi dibuka, jadi orang yang meminjam HP kamu tidak bisa melihat isi keuanganmu.</div>';
+  if (!bioBisa()) return isi + '<div class="mut">❌ Browser/HP ini belum mendukung kunci sidik jari.</div></div>';
+  if (!bioAda()) return isi + '<button class="btn pri full" onclick="nyalakanBio()">🔒 Nyalakan kunci sidik jari</button></div>';
+  const j = bioJeda(), pil = [[0, 'Langsung'], [60, '1 menit'], [300, '5 menit']];
+  isi += '<div class="kv"><span>Status di HP ini</span><b>✅ Aktif</b></div>';
+  isi += '<div style="margin:12px 0 6px;font-size:13.5px">Kunci lagi setelah aplikasi ditinggal</div><div class="tabs sm" style="margin:0">' + pil.map(o => '<button class="' + (j === o[0] ? 'on' : '') + '" onclick="aturJedaBio(' + o[0] + ')">' + o[1] + '</button>').join('') + '</div>';
+  isi += '<div class="tgl" style="margin-top:12px"><button class="btn" onclick="gembokKunci(true)">🔒 Kunci sekarang</button><button class="btn" onclick="matikanBio()">Matikan</button></div>';
+  return isi + '</div>';
+}
+async function nyalakanBio() {
+  try {
+    if (!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) return toast('❌ HP ini belum punya sidik jari/kunci layar yang bisa dipakai. Atur kunci layar HP dulu.');
+    const c = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'DompetKu' },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'DompetKu', displayName: 'DompetKu' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+      timeout: 60000, attestation: 'none' } });
+    localStorage.setItem(BIO, b64uDari(c.rawId)); render(); toast('🔒 Kunci aplikasi aktif');
+  } catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Dibatalkan' : '❌ Gagal: ' + (e.message || e)); }
+}
+async function verifBio() {
+  const id = localStorage.getItem(BIO);
+  const r = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: u8dariB64u(id), transports: ['internal', 'hybrid'] }], userVerification: 'required', timeout: 60000 } });
+  if (!r) throw new Error('Gagal');
+}
+async function matikanBio() {
+  try { VERIF = true; await verifBio(); localStorage.removeItem(BIO); render(); toast('🔓 Kunci aplikasi dimatikan'); }
+  catch (e) { toast('Dibatalkan, kunci aplikasi tetap aktif'); } finally { VERIF = false; }
+}
+function aturJedaBio(d) { try { localStorage.setItem(BIO_JEDA, String(d)); } catch (e) { } render(); }
+function gembokKunci(sekarang) {
+  if (!bioAda()) return;
+  TERKUNCI = true; if (document.getElementById('ov').classList.contains('show')) closeSheet();
+  document.getElementById('gembok').classList.add('show');
+  document.getElementById('gkTeks').textContent = 'Pakai sidik jari atau kunci layar HP untuk membuka.';
+  if (!sekarang) setTimeout(bukaGembok, 350);
+}
+async function bukaGembok() {
+  if (VERIF || !TERKUNCI) return;
+  VERIF = true; const t = document.getElementById('gkTombol'), tx = document.getElementById('gkTeks');
+  t.classList.add('cek'); tx.textContent = 'Menunggu sidik jari…';
+  try { await verifBio(); TERKUNCI = false; SEMBUNYI = 0; document.getElementById('gembok').classList.remove('show'); }
+  catch (e) { tx.textContent = 'Belum terbuka. Ketuk ikon sidik jari untuk mencoba lagi.'; }
+  finally { VERIF = false; t.classList.remove('cek'); }
+}
+function lupaGembok() {
+  try { localStorage.removeItem(BIO); } catch (e) { }
+  TERKUNCI = false; document.getElementById('gembok').classList.remove('show');
+  mintaKunci(false);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!bioAda() || VERIF) return;
+  if (document.hidden) { if (!TERKUNCI) SEMBUNYI = Date.now(); return; }
+  if (!TERKUNCI && SEMBUNYI && Date.now() - SEMBUNYI >= bioJeda() * 1000) gembokKunci();
+  SEMBUNYI = 0;
+});
+
 /* ---------- notifikasi aplikasi (web push) ---------- */
 const pushBisa = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 function notifAktif(p) { return pushBisa() && Notification.permission === 'granted' && (p.pushTerdaftar || 0) > 0 && localStorage.getItem('notifHP') === '1'; }
@@ -2051,6 +2131,7 @@ try { new ResizeObserver(bentukNav).observe(document.getElementById('nav')); } c
 /* ================= START ================= */
 window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => Object.values(CH).forEach(c => c.resize()), 200); });
 setInterval(segarkan, 15000);
+if (KEY && bioAda()) gembokKunci(); else { try { document.getElementById('gembok').classList.remove('show'); } catch (e) { } }
 if (!KEY) mintaKunci(false);
 else {
   const lama = bacaCache();
