@@ -785,7 +785,7 @@ html{scroll-behavior:auto}
 </head>
 <body>
 <div class="gembok" id="gembok" aria-live="polite"><img src="icon-192.png" alt=""><h2>DompetKu terkunci</h2><p id="gkTeks">Pakai sidik jari atau kunci layar HP untuk membuka.</p><button class="sidik" id="gkTombol" onclick="bukaGembok()" aria-label="Buka dengan sidik jari"><svg viewBox="0 0 24 24"><path d="M6.5 5.5A8 8 0 0 1 20 11.5v1.5"/><path d="M4 9.5a8 8 0 0 0-.5 2.8V14"/><path d="M8 12a4 4 0 0 1 8 0v1.5a10 10 0 0 0 1 4.5"/><path d="M12 12v2a12 12 0 0 0 2 6.5"/><path d="M8 15.5a14 14 0 0 0 1.5 5"/><path d="M5.5 17.5c.4 1 .9 2 1.5 2.8"/></svg></button><button class="lupa" onclick="lupaGembok()">Tidak bisa membuka? Pakai kunci akses</button></div>
-<script>try{if(localStorage.getItem("kunciBio"))document.getElementById("gembok").classList.add("show")}catch(e){}</script>
+<script>try{if(localStorage.getItem("kunciBio")){var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0],j=localStorage.getItem("kunciBioJeda"),jd=j===null?60:(+j||0),k=+sessionStorage.getItem("gkKeluar")||0;window.__gkLewat=!!(n&&n.type==="reload"&&sessionStorage.getItem("gkBuka")&&(!k||Date.now()-k<Math.max(jd,15)*1000));if(!window.__gkLewat)document.getElementById("gembok").classList.add("show")}}catch(e){}</script>
 <div class="load" id="load"></div>
 <div class="app" id="page"></div>
 <div class="muat show" id="muat" role="status" aria-live="polite"><div class="kotak"><div class="ld-orb"><svg class="ld-svg" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="ldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9D7BFF"/><stop offset=".45" stop-color="#FF5FA2"/><stop offset=".75" stop-color="#FFA24C"/><stop offset="1" stop-color="#D7FF5A"/></linearGradient></defs><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="ldArc" cx="60" cy="60" r="54"/></svg><div class="ld-kilat"></div><img src="icon-192.png" alt=""></div><div class="ld-txt"><span id="ldTeks">Memuat</span><i></i><i></i><i></i></div></div></div>
@@ -1769,6 +1769,7 @@ async function jalankanPulih() {
 /* ---------- kunci aplikasi (sidik jari / kunci layar HP) ---------- */
 const BIO = 'kunciBio', BIO_JEDA = 'kunciBioJeda';
 const bioBisa = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+function sesi(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { } }
 function bioAda() { try { return !!localStorage.getItem(BIO); } catch (e) { return false; } }
 function bioJeda() { try { const v = localStorage.getItem(BIO_JEDA); return v === null ? 60 : Number(v) || 0; } catch (e) { return 60; } }
 const b64uDari = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1792,7 +1793,7 @@ async function nyalakanBio() {
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
       timeout: 60000, attestation: 'none' } });
-    localStorage.setItem(BIO, b64uDari(c.rawId)); render(); toast('🔒 Kunci aplikasi aktif');
+    localStorage.setItem(BIO, b64uDari(c.rawId)); sesi('gkBuka', '1'); sesi('gkKeluar', null); render(); toast('🔒 Kunci aplikasi aktif');
   } catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Dibatalkan' : '❌ Gagal: ' + (e.message || e)); }
 }
 async function verifBio() {
@@ -1807,7 +1808,7 @@ async function matikanBio() {
 function aturJedaBio(d) { try { localStorage.setItem(BIO_JEDA, String(d)); } catch (e) { } render(); }
 function gembokKunci(sekarang) {
   if (!bioAda()) return;
-  TERKUNCI = true; if (document.getElementById('ov').classList.contains('show')) closeSheet();
+  TERKUNCI = true; sesi('gkBuka', null); if (document.getElementById('ov').classList.contains('show')) closeSheet();
   document.getElementById('gembok').classList.add('show');
   document.getElementById('gkTeks').textContent = 'Pakai sidik jari atau kunci layar HP untuk membuka.';
   if (!sekarang) setTimeout(bukaGembok, 350);
@@ -1816,7 +1817,7 @@ async function bukaGembok() {
   if (VERIF || !TERKUNCI) return;
   VERIF = true; const t = document.getElementById('gkTombol'), tx = document.getElementById('gkTeks');
   t.classList.add('cek'); tx.textContent = 'Menunggu sidik jari…';
-  try { await verifBio(); TERKUNCI = false; SEMBUNYI = 0; document.getElementById('gembok').classList.remove('show'); }
+  try { await verifBio(); TERKUNCI = false; SEMBUNYI = 0; sesi('gkBuka', '1'); sesi('gkKeluar', null); document.getElementById('gembok').classList.remove('show'); }
   catch (e) { tx.textContent = 'Belum terbuka. Ketuk ikon sidik jari untuk mencoba lagi.'; }
   finally { VERIF = false; t.classList.remove('cek'); }
 }
@@ -1827,8 +1828,9 @@ function lupaGembok() {
 }
 document.addEventListener('visibilitychange', () => {
   if (!bioAda() || VERIF) return;
-  if (document.hidden) { if (!TERKUNCI) SEMBUNYI = Date.now(); return; }
+  if (document.hidden) { if (!TERKUNCI) { SEMBUNYI = Date.now(); if (!sesi('gkKeluar')) sesi('gkKeluar', String(SEMBUNYI)); } return; }
   if (!TERKUNCI && SEMBUNYI && Date.now() - SEMBUNYI >= bioJeda() * 1000) gembokKunci();
+  else sesi('gkKeluar', null);
   SEMBUNYI = 0;
 });
 
@@ -2134,7 +2136,7 @@ try { new ResizeObserver(bentukNav).observe(document.getElementById('nav')); } c
 /* ================= START ================= */
 window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => Object.values(CH).forEach(c => c.resize()), 200); });
 setInterval(segarkan, 15000);
-if (KEY && bioAda()) gembokKunci(); else { try { document.getElementById('gembok').classList.remove('show'); } catch (e) { } }
+if (KEY && bioAda() && !window.__gkLewat) gembokKunci(); else if (window.__gkLewat) sesi('gkKeluar', null); else { try { document.getElementById('gembok').classList.remove('show'); } catch (e) { } }
 if (!KEY) mintaKunci(false);
 else {
   const lama = bacaCache();
