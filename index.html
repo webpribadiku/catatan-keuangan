@@ -1758,7 +1758,7 @@ function notifAktif(p) { return pushBisa() && Notification.permission === 'grant
 function kartuNotif(p) {
   const aktif = notifAktif(p), ditolak = pushBisa() && Notification.permission === 'denied';
   const kv = (l, v) => '<div class="kv"><span>' + l + '</span><b>' + v + '</b></div>';
-  let isi = '<div class="card"><h3>Notifikasi Aplikasi</h3><div class="mut" style="margin-bottom:10px">Pengingat jam 21.00 kalau belum mencatat, dan peringatan saat pengeluaran lewat batas harian, langsung muncul di HP walaupun aplikasi ditutup.</div>';
+  let isi = '<div class="card"><h3>Notifikasi Aplikasi</h3><div class="mut" style="margin-bottom:10px">Pengingat jam 21.00 kalau belum mencatat, peringatan lewat batas harian, anggaran hampir habis (80%) atau habis (100%), dan rekap bulanan tiap tanggal 1 langsung muncul di HP walaupun aplikasi ditutup.</div>';
   if (!pushBisa()) return isi + '<div class="mut">❌ Browser/HP ini belum mendukung notifikasi. Di iPhone, pasang aplikasi ke layar utama dulu (iOS 16.4+).</div></div>';
   isi += kv('Status di HP ini', aktif ? '✅ Aktif' : ditolak ? '⛔ Diblokir' : '❌ Belum aktif');
   isi += '<div class="kv"><span>Pengingat jam 21.00</span><b><button class="btn" style="padding:6px 12px;min-height:0" onclick="aturPengingat(' + (!p.pengingat) + ')">' + (p.pengingat ? '🔔 Nyala' : '🔕 Mati') + '</button></b></div>';
@@ -2069,9 +2069,15 @@ else {
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 (function () {
-  const q = new URLSearchParams(location.search); if (!q.has('tambah')) return;
+  const q = new URLSearchParams(location.search), buka = q.get('buka');
+  if (!q.has('tambah') && !buka) return;
   history.replaceState(null, '', location.pathname);
-  const tunggu = setInterval(() => { if (S && document.getElementById('nav').style.display !== 'none') { clearInterval(tunggu); formTrx(); } }, 300);
+  const jalan = () => {
+    if (q.has('tambah')) return formTrx();
+    if (buka === 'analitik') { const t = q.get('tgl') || ''; ui.anTab = 'keluar'; ui.anPer = t ? 'bulan' : 'hari'; ui.anTgl = /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : ''; ui.anKat = ''; return go('analitik'); }
+    if (buka === 'anggaran') return go('anggaran', 'lainnya');
+  };
+  const tunggu = setInterval(() => { if (S && document.getElementById('nav').style.display !== 'none') { clearInterval(tunggu); jalan(); } }, 300);
   setTimeout(() => clearInterval(tunggu), 15000);
 })();
 </script>
