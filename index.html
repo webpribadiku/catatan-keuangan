@@ -476,6 +476,24 @@ html[data-theme="terang"] .nav button.on{color:#12111C}
 .n-qa .q.pink{background:#FF5FA2;border-color:#FF5FA2;color:#07070D}
 .n-qa .q.cyan{color:#4FE0F0}.n-qa .q.org{color:#FFA24C}
 
+.kal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.kal .hd{font-size:10.5px;color:var(--muted);text-align:center;font-weight:700;padding-bottom:2px}
+.kal button{position:relative;aspect-ratio:1;border:none;border-radius:11px;background:var(--card2);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font:inherit;cursor:pointer;transition:transform .12s}
+.kal button:active{transform:scale(.92)}
+.kal button b{font-size:12.5px;font-weight:700;line-height:1}
+.kal button small{font-size:8.5px;font-weight:700;opacity:.9;line-height:1.1;margin-top:2px}
+.kal button.ini{box-shadow:inset 0 0 0 2px var(--ink)}
+.kal button.nanti{opacity:.3;pointer-events:none}
+.kal button.lewat::after{content:'';position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#FFC23D}
+.kal-lg{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);margin-top:12px;flex-wrap:wrap}
+.kal-lg span{display:flex;align-items:center;gap:3px}
+.kal-lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.kal-lg em{font-style:normal;display:flex;align-items:center;gap:5px}
+.kal-lg em::before{content:'';width:6px;height:6px;border-radius:50%;background:#FFC23D}
+.kal-info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.kal-info div{background:var(--card2);border-radius:14px;padding:10px 12px}
+.kal-info span{display:block;font-size:11px;color:var(--muted)}
+.kal-info b{font-size:13.5px}
 .n-card{background:var(--glass);border:1px solid var(--glassLine);border-radius:30px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
 .n-ring{display:flex;align-items:center;gap:18px}
 .n-ring .rg{position:relative;width:118px;height:118px;flex:none}
@@ -1332,6 +1350,34 @@ function garisTren(per, keluar, P) {
   const n = per === 'minggu' ? 7 : per === 'bulan' ? selisihHari(P.a, P.b) + 1 : 12;
   return Math.round(t / n);
 }
+/** Kalender sebulan: makin besar nominal hari itu, makin pekat warnanya. */
+function kartuKalender(P, jenis, keluar, warna) {
+  const h = S.hariIni, per = {};
+  S.transaksi.forEach(t => { if (t.Jenis === jenis && (!ui.anKat || t.Kategori === ui.anKat) && inRange(t, P.a, P.b)) per[t.Tanggal] = (per[t.Tanggal] || 0) + Number(t.Nominal || 0); });
+  const maks = Math.max(0, ...Object.values(per)), batas = keluar && !ui.anKat ? batasHari() : 0;
+  const ALFA = ['', '2E', '55', '80', 'B0', 'FF'], terang = document.documentElement.dataset.theme === 'terang';
+  const lvl = v => !v || !maks ? 0 : Math.min(5, Math.max(1, Math.ceil(v / maks * 5)));
+  let sel = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(x => '<div class="hd">' + x + '</div>').join('');
+  for (let i = (toD(P.a).getDay() + 6) % 7; i > 0; i--) sel += '<div></div>';
+  let kosong = 0, hariLewat = 0, terbesar = null;
+  for (let d = P.a; d <= P.b; d = addDays(d, 1)) {
+    const v = per[d] || 0, l = lvl(v), nanti = d > h;
+    if (!nanti) { if (!v) kosong++; if (batas && v > batas) hariLewat++; if (v && (!terbesar || v > terbesar[1])) terbesar = [d, v]; }
+    const tinta = l >= 4 ? (keluar || terang ? '#fff' : '#111') : 'var(--ink)';
+    sel += '<button class="' + [d === h ? 'ini' : '', nanti ? 'nanti' : '', batas && v > batas ? 'lewat' : ''].join(' ').trim() + '"' +
+      (l ? ' style="background:' + warna + ALFA[l] + ';color:' + tinta + '"' : '') +
+      ' onclick="ui.anPer=\'hari\';ui.anTgl=\'' + d + '\';ui.anKat=\'\';ANIM=\'naik\';render();window.scrollTo(0,0)" aria-label="' + tgl(d) + (v ? ', ' + rp(v) : '') + '"><b>' + (+d.slice(8)) + '</b>' + (v ? '<small>' + singkat(v) + '</small>' : '') + '</button>';
+  }
+  const nm = keluar ? 'pengeluaran' : 'pemasukan';
+  let html = '<div class="n-card"><div class="n-h2"><h2>Kalender ' + nm + '</h2></div><div class="kal">' + sel + '</div>' +
+    '<div class="kal-lg"><span>Sedikit ' + [1, 2, 3, 4, 5].map(l => '<i style="background:' + warna + ALFA[l] + '"></i>').join('') + ' Banyak</span>' + (batas ? '<em>lewat batas harian</em>' : '') + '</div>';
+  html += '<div class="kal-info">' +
+    '<div><span>' + (keluar ? 'Hari paling boros' : 'Pemasukan terbesar') + '</span><b>' + (terbesar ? (+terbesar[0].slice(8)) + ' ' + BLN[+terbesar[0].slice(5, 7) - 1] + ' · ' + rp(terbesar[1]) : '-') + '</b></div>' +
+    '<div><span>' + (keluar ? 'Hari tanpa pengeluaran' : 'Hari tanpa pemasukan') + '</span><b>' + kosong + ' hari</b></div>' +
+    (batas ? '<div style="grid-column:1/-1"><span>Lewat batas harian (' + rp(batas) + ')</span><b>' + hariLewat + ' hari</b></div>' : '') +
+    '</div><div class="mut" style="font-size:11.5px;margin-top:10px">Ketuk tanggal untuk melihat rincian hari itu.</div></div>';
+  return html;
+}
 function pAnalitik() {
   const h = S.hariIni, per = ui.anPer || 'hari', anchor = ui.anTgl || h;
   const tab = ui.anTab === 'masuk' ? 'masuk' : 'keluar', jenis = tab === 'masuk' ? 'Pemasukan' : 'Pengeluaran', keluar = tab === 'keluar';
@@ -1368,6 +1414,8 @@ function pAnalitik() {
     '<div class="cv"><canvas id="cTren"></canvas></div></div>' +
     (keluar ? '<div class="tgt"><button class="' + (target ? 'ada' : '') + '" onclick="aturTarget(\'' + per + '\')">' + (target ? ic('target') + 'Target ' + NAMA_PER[per] + ' ' + rp(target) + ' · Ubah' : ic('plus') + 'Atur target ' + NAMA_PER[per]) + '</button></div>' : '') +
     '<div class="n-minis">' + minis.map(m => '<div><i style="background:' + m[0] + '">' + ic(m[1]) + '</i><b>' + m[2] + '</b><span>' + m[3] + '</span></div>').join('') + '</div>';
+
+  if (per === 'bulan') html += kartuKalender(P, jenis, keluar, warna);
 
   if (pairs.length) {
     const DC = 2 * Math.PI * 50; let acc = 0;
