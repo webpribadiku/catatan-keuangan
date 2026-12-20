@@ -1696,6 +1696,7 @@ function pPengaturan() {
     '<div class="card"><h3>Backup & Ekspor</h3><div class="mut" style="margin-bottom:12px">' + (p.server === 'cloudflare' ? 'Data tersimpan di database Cloudflare. Backup mengunduh salinan lengkap (file .json) ke perangkat ini. File itu bisa dipulihkan lagi lewat tombol Pulihkan dari file.' : 'Semua data tersimpan di Google Sheets milikmu. Backup membuat salinan spreadsheet di Google Drive.') + '</div>' +
     '<div class="tgl"><button class="btn pri" onclick="backup()">' + ic('cloud') + (p.server === 'cloudflare' ? 'Unduh backup' : 'Backup ke Drive') + '</button><button class="btn" onclick="eksporExcel(true)">' + ic('download') + 'Semua data (Excel)</button>' + (p.server === 'cloudflare' ? '<button class="btn" onclick="pilihPulihkan()">' + ic('cloud') + 'Pulihkan dari file</button>' : '') + (p.spreadsheetUrl ? '<a class="btn" href="' + esc(p.spreadsheetUrl) + '" target="_blank" style="text-decoration:none">Buka Spreadsheet</a>' : '') + '</div><div id="bkInfo" style="margin-top:10px"></div></div>' +
     '<div class="card"><h3>Perangkat ini</h3><div class="mut" style="margin-bottom:12px">Kunci akses tersimpan di perangkat ini. Tekan tombol di bawah untuk mengunci aplikasi (misalnya kalau HP dipinjam orang).</div><button class="btn full" onclick="mintaKunci(false)">Kunci aplikasi di perangkat ini</button></div>' +
+    (p.server === 'cloudflare' ? kartuNotif(p) : '') +
     '<div class="card"><h3>Bot Telegram</h3>' +
     '<div class="kv"><span>Token bot</span><b>' + (p.botToken ? '✅ Terisi' : '❌ Belum diisi') + '</b></div>' +
     '<div class="kv"><span>' + (p.server === 'cloudflare' ? 'Sambungan' : 'Pengecekan otomatis') + '</span><b>' + (p.botAktif ? (p.server === 'cloudflare' ? '✅ Langsung' : '✅ Tiap 1 menit') : '❌ Belum aktif') + '</b></div>' +
@@ -1751,6 +1752,47 @@ async function jalankanPulih() {
     toast('✅ Data dipulihkan: ' + S.transaksi.filter(t => !t._antre).length + ' transaksi');
   } catch (e) { toast('❌ Gagal memulihkan: ' + (e.message || e)); }
 }
+/* ---------- notifikasi aplikasi (web push) ---------- */
+const pushBisa = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function notifAktif(p) { return pushBisa() && Notification.permission === 'granted' && (p.pushTerdaftar || 0) > 0 && localStorage.getItem('notifHP') === '1'; }
+function kartuNotif(p) {
+  const aktif = notifAktif(p), ditolak = pushBisa() && Notification.permission === 'denied';
+  const kv = (l, v) => '<div class="kv"><span>' + l + '</span><b>' + v + '</b></div>';
+  let isi = '<div class="card"><h3>Notifikasi Aplikasi</h3><div class="mut" style="margin-bottom:10px">Pengingat jam 21.00 kalau belum mencatat, dan peringatan saat pengeluaran lewat batas harian, langsung muncul di HP walaupun aplikasi ditutup.</div>';
+  if (!pushBisa()) return isi + '<div class="mut">❌ Browser/HP ini belum mendukung notifikasi. Di iPhone, pasang aplikasi ke layar utama dulu (iOS 16.4+).</div></div>';
+  isi += kv('Status di HP ini', aktif ? '✅ Aktif' : ditolak ? '⛔ Diblokir' : '❌ Belum aktif');
+  isi += '<div class="kv"><span>Pengingat jam 21.00</span><b><button class="btn" style="padding:6px 12px;min-height:0" onclick="aturPengingat(' + (!p.pengingat) + ')">' + (p.pengingat ? '🔔 Nyala' : '🔕 Mati') + '</button></b></div>';
+  if (ditolak) isi += '<div class="mut" style="margin-top:10px">Izin notifikasi diblokir. Buka pengaturan situs di Chrome (ikon gembok/⋮ → Info situs → Notifikasi) lalu pilih Izinkan.</div>';
+  else if (aktif) isi += '<div class="tgl" style="margin-top:12px"><button class="btn" onclick="tesNotif()">' + ic('bell') + 'Kirim tes</button><button class="btn" onclick="matikanNotif()">Matikan di HP ini</button></div>';
+  else isi += '<button class="btn pri full" style="margin-top:12px" onclick="nyalakanNotif()">' + ic('bell') + 'Nyalakan notifikasi</button>';
+  return isi + '</div>';
+}
+function u8dariB64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+async function nyalakanNotif() {
+  try {
+    const izin = await Notification.requestPermission();
+    if (izin !== 'granted') { render(); return toast('Izin notifikasi tidak diberikan'); }
+    const reg = await navigator.serviceWorker.ready;
+    const { kunci } = await call('pushKunci');
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) { const k = sub.options && sub.options.applicationServerKey; if (k && btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') !== kunci) { await sub.unsubscribe(); sub = null; } }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8dariB64u(kunci) });
+    S = await call('pushDaftar', sub.toJSON());
+    localStorage.setItem('notifHP', '1'); render();
+    try { await call('pushTes', {}, true); } catch (e) { }
+    toast('✅ Notifikasi aktif. Cek bar notifikasi HP kamu.');
+  } catch (e) { toast('❌ Gagal menyalakan notifikasi: ' + (e.message || e)); }
+}
+async function matikanNotif() {
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { S = await call('pushHapus', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    localStorage.removeItem('notifHP'); render(); toast('🔕 Notifikasi dimatikan di HP ini');
+  } catch (e) { toast('❌ ' + (e.message || e)); }
+}
+async function tesNotif() { try { await call('pushTes'); toast('📨 Tes terkirim, cek bar notifikasi'); } catch (e) { toast('❌ ' + (e.message || e)); } }
+async function aturPengingat(nyala) { try { S = await call('setPengingat', { nyala }); render(); toast(nyala ? '🔔 Pengingat jam 21.00 nyala' : '🔕 Pengingat jam 21.00 dimatikan'); } catch (e) { toast('❌ ' + (e.message || e)); } }
+
 async function sambungBot() {
   try { S = await call('aktifkanBot'); render(); toast('✅ Bot tersambung, coba kirim "saldo"'); } catch (e) { toast('❌ ' + (e.message || e)); }
 }
@@ -2026,6 +2068,12 @@ else {
   });
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+(function () {
+  const q = new URLSearchParams(location.search); if (!q.has('tambah')) return;
+  history.replaceState(null, '', location.pathname);
+  const tunggu = setInterval(() => { if (S && document.getElementById('nav').style.display !== 'none') { clearInterval(tunggu); formTrx(); } }, 300);
+  setTimeout(() => clearInterval(tunggu), 15000);
+})();
 </script>
 <script>
 /* kunci zoom: cegah cubit & ketuk-dua-kali untuk memperbesar */
